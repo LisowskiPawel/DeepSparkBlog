@@ -5,7 +5,7 @@ Deep Spark is a graphics engineering blog by [Pawel Stolecki](https://stoleckipa
 The articles are about scalable rendering systems, GPU architecture, and low-level graphics programming under real frame-budget constraints.
 
 ## What you'll find here
-
+ 
 - Articles on frame graphs, render scheduling, GPU barriers, memory aliasing, async compute, and production rendering architecture.
 - A four-part frame graph series that starts with the core model, builds a working C++ version, then moves into queue scheduling and production-scale systems.
 - Context from real rendering work across shipped games, engine work, and performance-focused graphics systems.

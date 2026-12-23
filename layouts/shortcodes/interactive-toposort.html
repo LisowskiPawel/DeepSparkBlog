@@ -42,8 +42,6 @@
 #topo-svg .edge polygon{stroke:none}
 @keyframes edgePulse{0%{stroke-width:2;opacity:.6}50%{stroke-width:3;opacity:.8}100%{stroke-width:2;opacity:.3}}
 @keyframes badgePulse{0%{r:11}50%{r:13}100%{r:11}}
-.topo-ex-active{color:var(--ds-info);border-color:var(--ds-info);font-weight:600}
-:is(.dark,.scheme-congo) .topo-ex-active{color:var(--ds-info);border-color:var(--ds-info)}
 </style>
 
 <script>
@@ -343,10 +341,6 @@ window.topoReset=init;
 window.topoSetExample=loadExample;
 
 /* ── Lazy-init: defer until widget scrolls into view ── */
-var _topoEl=document.getElementById('topo-widget');
-var _topoObs=new IntersectionObserver(function(entries){
-  if(entries[0].isIntersecting){_topoObs.disconnect();loadExample(0);}
-},{rootMargin:'200px'});
-_topoObs.observe(_topoEl);
+loadExample(0);
 })();
 </script>

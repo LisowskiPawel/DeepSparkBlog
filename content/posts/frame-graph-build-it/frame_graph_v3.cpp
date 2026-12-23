@@ -1,9 +1,9 @@
 #include "frame_graph_v3.h"
 #include <algorithm>
-#include <cassert>
 #include <cstdio>
 #include <numeric>
 #include <queue>
+#include <stdexcept>
 #include <unordered_set>
 
 // == FrameGraph implementation =================================
@@ -76,8 +76,7 @@ FrameGraph::CompiledPlan FrameGraph::Compile()
 	printf("[6] Computing barriers...\n");
 	auto barriers = ComputeBarriers(sorted, mapping);
 
-	// The compiled plan is fully determined — execution order, memory
-	// mapping, and every barrier transition.  Execute is pure playback.
+	// Replay this plan against the same set of registered passes.
 	return {std::move(sorted), std::move(mapping), std::move(barriers)};
 }
 
@@ -127,6 +126,13 @@ void FrameGraph::Execute()
 
 void FrameGraph::BuildEdges()
 {
+	for (auto& pass : passes)
+	{
+		pass.successors.clear();
+		pass.inDegree = 0;
+		pass.alive = pass.hasSideEffects;
+	}
+
 	for (PassIndex i = 0; i < passes.size(); i++)
 	{
 		std::unordered_set<PassIndex> seen;
@@ -165,7 +171,8 @@ std::vector<PassIndex> FrameGraph::TopoSort()
 				q.push(succ);
 		}
 	}
-	assert(order.size() == passes.size() && "Cycle detected!");
+	if (order.size() != passes.size())
+		throw std::logic_error("Frame graph contains a cycle. Use ReadWrite for a read and write in the same pass.");
 	printf("  Topological order: ");
 	for (PassIndex i = 0; i < order.size(); i++)
 	{
@@ -178,15 +185,22 @@ std::vector<PassIndex> FrameGraph::TopoSort()
 
 void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
 {
-	if (sorted.empty())
-		return;
-	passes[sorted.back()].alive = true;
-	for (int i = static_cast<int>(sorted.size()) - 1; i >= 0; i--)
+	// Imported writes and declared side effects are observable outside the graph.
+	for (auto& pass : passes)
 	{
-		if (!passes[sorted[i]].alive)
+		for (ResourceHandle h : pass.writes)
+		{
+			if (entries[h.index].imported)
+				pass.alive = true;
+		}
+	}
+	for (auto it = sorted.rbegin(); it != sorted.rend(); ++it)
+	{
+		const auto& pass = passes[*it];
+		if (!pass.alive)
 			continue;
-		for (PassIndex dep : passes[sorted[i]].dependsOn)
-			passes[dep].alive = true;
+		for (PassIndex dependency : pass.dependsOn)
+			passes[dependency].alive = true;
 	}
 	printf("  Culling result:   ");
 	for (PassIndex i = 0; i < passes.size(); i++)
@@ -213,6 +227,10 @@ ResourceState FrameGraph::StateForUsage(PassIndex passIdx, ResourceHandle h, boo
 std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<PassIndex>& sorted, const std::vector<BlockIndex>& mapping)
 {
 	std::vector<std::vector<Barrier>> result(sorted.size());
+	std::vector<ResourceState> currentStates;
+	currentStates.reserve(entries.size());
+	for (const auto& entry : entries)
+		currentStates.push_back(entry.initialState);
 
 	// blockOwner[block] = which virtual resource currently occupies it.
 	std::vector<ResourceIndex> blockOwner;
@@ -271,10 +289,10 @@ std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<
 		for (auto& [h, isWrite] : unique)
 		{
 			ResourceState needed = StateForUsage(passIdx, h, isWrite);
-			if (entries[h.index].currentState != needed)
+			if (currentStates[h.index] != needed)
 			{
-				result[orderIdx].push_back({h.index, entries[h.index].currentState, needed});
-				entries[h.index].currentState = needed;
+				result[orderIdx].push_back({h.index, currentStates[h.index], needed});
+				currentStates[h.index] = needed;
 			}
 		}
 	}
@@ -282,7 +300,7 @@ std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<
 	uint32_t total = 0;
 	for (auto& v : result)
 		total += static_cast<uint32_t>(v.size());
-	printf("  Barriers computed: %u transition(s) across %u passes\n", total, static_cast<uint32_t>(sorted.size()));
+	printf("  Barriers computed: %u barrier(s) across %u passes\n", total, static_cast<uint32_t>(sorted.size()));
 	return result;
 }
 
@@ -337,7 +355,7 @@ std::vector<BlockIndex> FrameGraph::AliasResources(const std::vector<Lifetime>& 
 {
 	std::vector<PhysicalBlock> freeList;
 	std::vector<BlockIndex> mapping(entries.size(), UINT32_MAX);
-	uint32_t totalWithout = 0;
+	uint64_t totalWithout = 0;
 
 	std::vector<ResourceIndex> indices(entries.size());
 	std::iota(indices.begin(), indices.end(), 0);
@@ -357,7 +375,7 @@ std::vector<BlockIndex> FrameGraph::AliasResources(const std::vector<Lifetime>& 
 		if (lifetimes[resIdx].firstUse == UINT32_MAX)
 			continue;
 
-		uint32_t needed = AllocSize(entries[resIdx].desc);
+		uint64_t needed = AllocSize(entries[resIdx].desc);
 		totalWithout += needed;
 		bool reused = false;
 
@@ -370,10 +388,10 @@ std::vector<BlockIndex> FrameGraph::AliasResources(const std::vector<Lifetime>& 
 				reused = true;
 				printf(
 				    "    resource[%u] -> reuse physical block %u  "
-				    "(%.1f MB, lifetime [%u..%u])\n",
+				    "(%.1f MiB, lifetime [%u..%u])\n",
 				    resIdx,
 				    b,
-				    needed / (1024.0f * 1024.0f),
+				    needed / (1024.0 * 1024.0),
 				    lifetimes[resIdx].firstUse,
 				    lifetimes[resIdx].lastUse);
 				break;
@@ -385,28 +403,28 @@ std::vector<BlockIndex> FrameGraph::AliasResources(const std::vector<Lifetime>& 
 			mapping[resIdx] = static_cast<BlockIndex>(freeList.size());
 			printf(
 			    "    resource[%u] -> NEW physical block %u   "
-			    "(%.1f MB, lifetime [%u..%u])\n",
+			    "(%.1f MiB, lifetime [%u..%u])\n",
 			    resIdx,
 			    static_cast<BlockIndex>(freeList.size()),
-			    needed / (1024.0f * 1024.0f),
+			    needed / (1024.0 * 1024.0),
 			    lifetimes[resIdx].firstUse,
 			    lifetimes[resIdx].lastUse);
 			freeList.push_back({needed, lifetimes[resIdx].lastUse});
 		}
 	}
 
-	uint32_t totalWith = 0;
+	uint64_t totalWith = 0;
 	for (auto& blk : freeList)
 		totalWith += blk.sizeBytes;
 	printf(
 	    "  Memory: %u physical blocks for %u virtual resources\n",
 	    static_cast<uint32_t>(freeList.size()),
 	    static_cast<uint32_t>(entries.size()));
-	printf("  Without aliasing: %.1f MB\n", totalWithout / (1024.0f * 1024.0f));
+	printf("  Without aliasing: %.1f MiB\n", totalWithout / (1024.0 * 1024.0));
 	printf(
-	    "  With aliasing:    %.1f MB (saved %.1f MB, %.0f%%)\n",
-	    totalWith / (1024.0f * 1024.0f),
-	    (totalWithout - totalWith) / (1024.0f * 1024.0f),
+	    "  With aliasing:    %.1f MiB (saved %.1f MiB, %.0f%%)\n",
+	    totalWith / (1024.0 * 1024.0),
+	    (totalWithout - totalWith) / (1024.0 * 1024.0),
 	    totalWithout > 0 ? 100.0f * (totalWithout - totalWith) / totalWithout : 0.0f);
 
 	return mapping;

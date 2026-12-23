@@ -1,5 +1,2 @@
-<meta name="view-transition" content="same-origin">
-<link rel="preconnect" href="https://cdnb.artstation.com" crossorigin>
-<link rel="preconnect" href="https://cdna.artstation.com" crossorigin>
-<link rel="preconnect" href="https://img.youtube.com" crossorigin>
-<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+{{ $editorial := resources.Get "css/editorial.css" | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $editorial.RelPermalink }}" integrity="{{ $editorial.Data.Integrity }}">

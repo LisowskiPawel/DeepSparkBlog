@@ -1,0 +1,82 @@
+{{ $portfolio := hugo.Data.about }}
+<div class="about-page">
+  <header class="about-hero">
+    <div class="about-hero-text">
+      <h1>About me</h1>
+      <p>I'm {{ site.Params.author.name }}, a rendering engineer focused on real-time graphics and performance-critical systems, building scalable rendering systems that deliver production value while fully utilizing modern hardware under strict frame budgets.</p>
+      <p>My work spans physically based rendering, real-time ray tracing, low-level graphics programming across PC and console platforms.</p>
+      <p>I enjoy working close to the metal: analyzing hardware utilization, data structures &amp; algorithms ensuring every fraction of a millisecond is accounted for.</p>
+    </div>
+    {{ with resources.Get site.Params.author.image }}
+      <div class="about-hero-photo">
+        <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="{{ site.Params.author.name }}" fetchpriority="high" decoding="async">
+      </div>
+    {{ end }}
+  </header>
+
+  <section class="about-band" aria-labelledby="about-games">
+    <div class="about-band-inner">
+      <h2 id="about-games">Games I worked on</h2>
+      <div class="games-grid">
+        {{ range $portfolio.games }}
+          <a class="game-card" href="{{ .link }}">
+            <img src="{{ .image }}" alt="" width="480" height="360" loading="lazy" decoding="async">
+            <div class="game-caption">
+              <h3 class="game-title">{{ .title }}</h3>
+              <p class="game-role">{{ .caption }}</p>
+            </div>
+          </a>
+        {{ end }}
+      </div>
+    </div>
+  </section>
+
+  <section class="about-band" aria-labelledby="rendering-work">
+    <div class="about-band-inner">
+      <h2 id="rendering-work">Rendering work</h2>
+      <div class="portfolio-grid">
+        {{ range $portfolio.projects }}
+          <div class="portfolio-item">
+            <a class="portfolio-card" href="{{ .link }}">
+              {{ with .poster }}
+                <img class="pf-gif-poster" src="{{ . | relURL }}" alt="" loading="lazy" decoding="async">
+              {{ else }}
+                <div class="pf-slides">
+                  {{ range $index, $image := .images }}
+                    <img class="pf-slide" {{ if not $index }}src="{{ $image | relURL }}"{{ else }}data-src="{{ $image | relURL }}"{{ end }} alt="" loading="lazy" decoding="async">
+                  {{ end }}
+                </div>
+              {{ end }}
+              <div class="portfolio-caption">
+                <h3 class="title">{{ .title }}</h3>
+                <p class="tag">{{ .caption }}</p>
+              </div>
+            </a>
+            {{ with .animation }}
+              <button type="button" class="site-control pf-preview-button" data-animation="{{ . | relURL }}" aria-pressed="false" hidden>Play preview</button>
+            {{ end }}
+          </div>
+        {{ end }}
+      </div>
+    </div>
+  </section>
+
+  <section class="about-band" aria-labelledby="about-talks">
+    <div class="about-band-inner">
+      <h2 id="about-talks">Talks &amp; presentations</h2>
+      <div class="talks-grid">
+        {{ range $portfolio.talks }}
+          <a class="talk-card" href="{{ .link }}">
+            <div class="talk-thumb">
+              <img src="{{ .image }}" alt="" width="480" height="360" loading="lazy" decoding="async">
+            </div>
+            <div class="talk-body">
+              <h3>{{ .title }}</h3>
+              <p class="meta">{{ .caption }}</p>
+            </div>
+          </a>
+        {{ end }}
+      </div>
+    </div>
+  </section>
+</div>

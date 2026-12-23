@@ -1,0 +1,25 @@
+{{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
+<section class="ds-posts-series" aria-labelledby="frame-graph-series">
+  {{ if .showIntro }}
+    <header class="ds-posts-series-heading">
+      <h2 id="frame-graph-series">{{ .heading }}</h2>
+      <p>Four articles on graph design, a runnable C++ model, async compute, and what changes in Unreal Engine.</p>
+    </header>
+  {{ else }}
+    <h2 class="sr-only" id="frame-graph-series">{{ .heading }}</h2>
+  {{ end }}
+  <ol class="ds-posts-series-list" role="list">
+    {{ range $index, $part := $parts.ByWeight }}
+      <li>
+        <a class="ds-posts-series-link" href="{{ $part.RelPermalink }}">
+          <span class="ds-posts-series-number" aria-hidden="true">{{ printf "%02d" (add $index 1) }}</span>
+          <div class="ds-posts-series-copy">
+            <h3>{{ $part.Title }}</h3>
+            <p>{{ $part.Description }}</p>
+          </div>
+          {{ partial "thumbnails/render.html" $part.File.ContentBaseName }}
+        </a>
+      </li>
+    {{ end }}
+  </ol>
+</section>

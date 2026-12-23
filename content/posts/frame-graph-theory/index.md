@@ -3,18 +3,17 @@ title: "Frame Graph: Theory"
 date: 2026-02-09
 lastmod: 2026-02-23
 draft: false
-authors: ["Pawel Stolecki"]
+authors: ["Paweł Lisowski"]
 description: "The theory behind frame graphs: how a DAG of passes and resources gives the compiler enough information to automate scheduling, barriers, and memory aliasing."
 tags: ["rendering", "frame-graph", "gpu", "architecture"]
 categories: ["analysis"]
 series: ["Frame Graph"]
+weight: 1
 summary: "Declare → Compile → Execute. How a directed acyclic graph of render passes and virtual resources lets an engine automate topological sorting, barrier insertion, pass culling, and VRAM aliasing."
 listImage: "images/thumbnails/frame-graph-theory-e3.svg"
-showTableOfContents: false
+showTableOfContents: true
 keywords: ["frame graph", "render graph", "render pass", "DAG", "topological sort", "GPU barriers", "resource aliasing", "VRAM", "Vulkan", "D3D12"]
 ---
-
-{{< article-nav >}}
 
 <div class="ds-series-nav">
 📖 <strong>Part I of IV.</strong>&ensp; <em>Theory</em> → <a href="../frame-graph-build-it/">Build It</a> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <a href="../frame-graph-production/">Production Engines</a>
@@ -22,27 +21,21 @@ keywords: ["frame graph", "render graph", "render pass", "DAG", "topological sor
 
 Behind every smooth frame is a complex scheduling problem: which passes can run in parallel, which buffers can reuse the same memory, and which barriers are actually necessary. Frame graphs solve it: declare what each pass reads and writes, and the graph handles the rest. This series breaks down the theory, builds a real implementation in C++, and shows how the same ideas scale to production engines like UE5's RDG.
 
-<div class="fg-reveal" data-keep-emoji="true" style="margin:1.5em 0;border-radius:12px;overflow:hidden;border:1.5px solid rgba(var(--ds-indigo-rgb),.25);background:linear-gradient(135deg,rgba(var(--ds-indigo-rgb),.04),transparent);">
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;">
-    <div style="padding:1em;text-align:center;border-right:1px solid rgba(var(--ds-indigo-rgb),.12);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.12);">
-      <div style="font-size:1.6em;margin-bottom:.15em;">📖</div>
-      <div style="font-weight:800;font-size:.95em;">Learn Theory</div>
-      <div style="font-size:.82em;opacity:.7;line-height:1.4;margin-top:.2em;">What a frame graph is, why every engine uses one, and how each piece works</div>
-    </div>
-    <div style="padding:1em;text-align:center;border-right:1px solid rgba(var(--ds-indigo-rgb),.12);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.12);">
-      <div style="font-size:1.6em;margin-bottom:.15em;">🔨</div>
-      <div style="font-weight:800;font-size:.95em;">Build MVP</div>
-      <div style="font-size:.82em;opacity:.7;line-height:1.4;margin-top:.2em;">Working C++ frame graph, from scratch to prototype in ~500 lines</div>
-    </div>
-    <div style="padding:1em;text-align:center;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.12);">
-      <div style="font-size:1.6em;margin-bottom:.15em;">🗺</div>
-      <div style="font-weight:800;font-size:.95em;">Map to UE5</div>
-      <div style="font-size:.82em;opacity:.7;line-height:1.4;margin-top:.2em;">Every piece maps to RDG. Read the source with confidence.</div>
-    </div>
+<dl class="frame-graph-overview">
+  <div>
+    <dt>Learn Theory</dt>
+    <dd>What a frame graph is, why every engine uses one, and how each piece works</dd>
   </div>
-</div>
+  <div>
+    <dt>Build MVP</dt>
+    <dd>Working C++ frame graph, from scratch to prototype in ~500 lines</dd>
+  </div>
+  <div>
+    <dt>Map to UE5</dt>
+    <dd>Every piece maps to RDG. Read the source with confidence.</dd>
+  </div>
+</dl>
 
----
 
 ## The Problem
 
@@ -53,7 +46,7 @@ Behind every smooth frame is a complex scheduling problem: which passes can run 
     <div style="font-size:.92em;line-height:1.6;">
       Depth prepass → GBuffer → lighting. Two barriers, hand-placed. Two textures, both allocated at init. Code is clean, readable, correct.
     </div>
-    <div class="ds-callout ds-callout--success" style="margin-top:.4em;padding:.4em .8em;font-size:.88em;font-style:italic;">
+    <div class="ds-callout ds-callout--success ds-callout--compact">
       At this scale, manual management works. You know every resource by name.
     </div>
   </div>
@@ -74,7 +67,7 @@ Behind every smooth frame is a complex scheduling problem: which passes can run 
         <strong>Silent reordering:</strong> two branches touch the render loop. Git merges cleanly, but the shadow pass ends up after lighting. Subtly wrong output ships unnoticed.
       </div>
     </div>
-    <div class="ds-callout ds-callout--warn" style="margin-top:.5em;padding:.4em .8em;font-size:.88em;font-style:italic;">
+    <div class="ds-callout ds-callout--warn ds-callout--compact">
       No single change broke it. The accumulation broke it.
     </div>
   </div>
@@ -93,7 +86,7 @@ Behind every smooth frame is a complex scheduling problem: which passes can run 
         <strong>2 days to add a new pass.</strong> 30 minutes for the shader, the rest to figure out where to slot it and what barriers it needs.
       </div>
     </div>
-    <div class="ds-callout ds-callout--danger" style="margin-top:.5em;padding:.4em .8em;font-size:.88em;font-style:italic;">
+    <div class="ds-callout ds-callout--danger ds-callout--compact">
       The renderer isn't wrong. It's <em>fragile</em>. Every change is a risk.
     </div>
   </div>
@@ -252,7 +245,7 @@ This is deliberate: the compiler needs to see **every** resource across the enti
 Virtual resources fall into two categories:
 
 <div class="fg-grid-stagger ds-grid-2col">
-  <div class="fg-hoverable ds-card ds-card--info">
+  <div class="ds-card ds-card--info">
     <div class="ds-card-header ds-card-header--info">🔀 Transient</div>
     <div class="ds-card-body">
       <strong>Lifetime:</strong> single frame, created and destroyed within the graph<br>
@@ -262,7 +255,7 @@ Virtual resources fall into two categories:
       <strong>Examples:</strong> GBuffer MRTs, SSAO scratch, bloom scratch
     </div>
   </div>
-  <div class="fg-hoverable ds-card ds-card--code">
+  <div class="ds-card ds-card--code">
     <div class="ds-card-header ds-card-header--code">📌 Imported (external)</div>
     <div class="ds-card-body">
       <strong>Lifetime:</strong> spans multiple frames, owned by an external system<br>
@@ -364,7 +357,7 @@ Before the GPU can execute anything, the compiler needs to turn the DAG into an 
 
 The input is the raw edge set from the declare step: every read/write dependency between passes. The output is a flat list of passes in an order that respects all of them. If pass A writes a resource that pass B reads, A will always appear before B. If two passes share no dependencies, either order is valid, and the compiler is free to pick whichever is cheaper. This isn't a fixed ordering you design upfront. It's derived automatically from the declared edges, so adding or removing a pass never requires manual re-sequencing.
 
-The algorithm most compilers use is **Kahn's algorithm**. Think of it like a to-do list where you can only start a task once all its prerequisites are done:
+One common topological sort is **Kahn's algorithm**. Think of it like a to-do list where you can only start a task once all its prerequisites are done:
 
 1. **Count in-edges.** For every pass, count how many predecessors feed into it. Any pass with a count of zero is ready: nothing blocks it.
 2. **Pop a ready pass.** Pick any zero-count pass and append it to the sorted output.
@@ -396,7 +389,7 @@ The algorithm is simple: start from every output the frame needs (typically just
 
 The sorted order tells the compiler exactly when each resource is first written and last read: its **lifetime**. Two resources whose lifetimes don't overlap can share the same physical memory, even if they're completely different formats or sizes. The GPU allocates one large heap and places multiple resources at different offsets within it.
 
-Without aliasing, every transient texture gets its own allocation for the entire frame, even if it's only alive for 2–3 passes. With aliasing, a GBuffer that's done by pass 3 and a bloom buffer that starts at pass 4 can sit in the same memory. Real-world deferred pipelines commonly see **40–50% transient VRAM reduction** once aliasing is enabled.
+Without aliasing, every transient texture gets its own allocation for the entire frame, even if it's only alive for 2–3 passes. With aliasing, a GBuffer that's done by pass 3 and a bloom buffer that starts at pass 4 can sit in the same memory. Savings depend on the pass lifetimes and the allocator’s compatibility rules.
 
 <div class="ext-ref"><a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">Frostbite / Battlefield 1 — GDC 2017</a> — reported exactly this savings from graph-driven transient aliasing in production</div>
 
@@ -410,7 +403,7 @@ The allocator works in two passes: first, walk the sorted pass list and record e
 
 2. **Only transient (single-frame) resources qualify.** Imported resources that persist across frames (swapchain images, temporal history buffers) must keep their data intact, so they can't share a heap slot. The allocator enforces this by checking whether a resource is imported and, if so, skipping it during aliasing.
 
-3. **Placed-resource alignment is non-negotiable.** D3D12 requires 64 KB (`D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT`) for most textures, or 4 MB for MSAA. Vulkan surfaces the requirement via `VkMemoryRequirements::alignment`. Any allocator must round up to at least 64 KB to satisfy the common-case constraint.
+3. **Placed-resource alignment is non-negotiable.** D3D12 requires 64 KB (`D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT`) for most textures, or 4 MB for MSAA. Vulkan surfaces the requirement via `VkMemoryRequirements::alignment`. Use the resource-specific allocation requirements reported by the API.
 
 4. **An aliasing barrier must separate occupants.** Before the GPU begins using the new resource, it must make the old occupant's caches and metadata irrelevant to that shared memory block. D3D12 exposes `D3D12_RESOURCE_BARRIER_TYPE_ALIASING`. Omitting this synchronization causes timing-dependent corruption that may vary by driver or GPU architecture. The frame graph's barrier compiler emits these automatically whenever a heap block changes owner between passes.
 
@@ -485,7 +478,7 @@ After every pass has been recorded, cleanup of the graph's own transient state i
 How often should the graph recompile? Three approaches, each a valid tradeoff:
 
 <div class="fg-grid-stagger" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.2em 0;">
-  <div class="fg-hoverable" style="border-radius:12px;border:1.5px solid var(--ds-success);overflow:hidden;">
+  <div style="border-radius:12px;border:1.5px solid var(--ds-success);overflow:hidden;">
     <div style="padding:.5em .8em;background:rgba(var(--ds-success-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-success-rgb),.2);">
       🔄 Dynamic
     </div>
@@ -495,7 +488,7 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
       <strong>Flexibility:</strong> total. Passes can appear, disappear, or change every frame
     </div>
   </div>
-  <div class="fg-hoverable" style="border-radius:12px;border:1.5px solid var(--ds-info);overflow:hidden;">
+  <div style="border-radius:12px;border:1.5px solid var(--ds-info);overflow:hidden;">
     <div style="padding:.5em .8em;background:rgba(var(--ds-info-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-info-rgb),.2);">
        Hybrid
     </div>
@@ -505,7 +498,7 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
       <strong>Flexibility:</strong> total, but requires dirty-tracking to know when to invalidate the cache
     </div>
   </div>
-  <div class="fg-hoverable" style="border-radius:12px;border:1.5px solid var(--ds-slate);overflow:hidden;">
+  <div style="border-radius:12px;border:1.5px solid var(--ds-slate);overflow:hidden;">
     <div style="padding:.5em .8em;background:rgba(var(--ds-slate-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-slate-rgb),.2);">
       🔒 Static
     </div>

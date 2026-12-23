@@ -1,0 +1,205 @@
+.about-band {
+  max-width: var(--site-content-width);
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 4vw, 3rem);
+  border-top: 1px solid var(--site-rule);
+}
+
+.about-band h2 {
+  margin: 0 0 .85em;
+  font-size: var(--site-section-size);
+  font-weight: var(--site-section-weight);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+
+.about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) clamp(13rem, 22vw, 16rem);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+  max-width: var(--site-content-width);
+  margin: 0 auto;
+  padding-block: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1.7;
+}
+.about-hero-text { min-width: 0; }
+.about-hero-text p {
+  max-width: 56ch;
+  font-size: var(--site-body-size);
+  margin: 0 0 .9em;
+  color: var(--site-copy);
+}
+.about-hero-text h1 {
+  margin: 0 0 .4em;
+  font-weight: var(--site-title-weight);
+  letter-spacing: var(--site-title-tracking);
+  font-size: var(--site-title-size);
+  line-height: 1.12;
+}
+.about-hero-text p:last-child { margin-bottom: 0; }
+.about-hero-photo img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: var(--site-radius);
+  display: block;
+}
+@media (max-width: 720px) {
+  .about-hero { display: flex; flex-direction: column-reverse; gap: 1.6rem; }
+  .about-hero-photo { width: min(100%, 12.5rem); }
+}
+
+/* ── Portfolio grid: 2 featured + rest ──────────────────────── */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+}
+@media (max-width: 600px) {
+  .portfolio-grid { grid-template-columns: 1fr; }
+}
+.portfolio-item { position: relative; min-width: 0; }
+.portfolio-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+/* ── Slideshow container ─────────────────────────────────────── */
+.pf-slides {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--site-surface);
+  display: block;
+  contain: strict;
+}
+.pf-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.pf-slide:first-child, .pf-slide.pf-static { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-card:is(:hover, :focus-visible) .pf-animated.pf-visible .pf-slide {
+    animation: pf-fade 7.5s linear var(--slide-delay, 0s) infinite both;
+  }
+}
+.pf-slide:nth-child(1) { --slide-delay: -.75s; }
+.pf-slide:nth-child(2) { --slide-delay: 1.75s; }
+.pf-slide:nth-child(3) { --slide-delay: 4.25s; }
+@keyframes pf-fade {
+  0%      { opacity: 0; }
+  10%     { opacity: 1; }
+  56.67%  { opacity: 1; }
+  66.67%  { opacity: 0; }
+  100%    { opacity: 0; }
+}
+/* ── Games showcase ────────────────────────────────────────── */
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+}
+@media (max-width: 700px) {
+  .games-grid { grid-template-columns: 1fr; }
+}
+.game-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+/* ── Talks grid ─────────────────────────────────────────────── */
+.talks-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+}
+@media (max-width: 1100px) {
+  .talks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .talks-grid { grid-template-columns: 1fr; }
+}
+.talk-thumb {
+  position: relative;
+  overflow: hidden;
+}
+.talk-thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+.about-page :is(.game-card, .portfolio-card, .talk-card) {
+  display: block;
+  color: var(--site-ink);
+  text-decoration: none;
+  scroll-margin-top: 5rem;
+}
+
+.about-page :is(.game-card img, .portfolio-card > img, .pf-slides, .talk-thumb) {
+  background: var(--site-surface);
+  border-radius: var(--site-radius);
+}
+
+.about-page :is(.game-caption, .portfolio-caption, .talk-body) {
+  padding-block: .65rem .5rem;
+}
+
+.about-page :is(.game-title, .portfolio-caption .title, .talk-body h3) {
+  margin: 0 0 .25em;
+  padding: 0;
+  border: 0;
+  font-size: var(--site-body-size);
+  font-weight: var(--site-section-weight);
+  line-height: 1.35;
+}
+
+.about-page :is(.game-role, .portfolio-caption .tag, .talk-body .meta) {
+  margin: 0;
+  color: var(--site-muted);
+  font-size: var(--site-small-size);
+  line-height: 1.45;
+}
+
+.about-page :is(.game-card, .portfolio-card, .talk-card):is(:hover, :focus-visible) h3 {
+  color: var(--site-accent);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.pf-preview-button {
+  position: absolute;
+  top: .8rem;
+  left: .8rem;
+  background: color-mix(in srgb, var(--site-base) 82%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--site-ink);
+}
+
+article:has(.about-page) #single_header { display: none; }
+article:has(.about-page) > section > div { width: 100%; max-width: none; }
+.article-content:has(.about-page) { margin-bottom: 0; }
+.about-page :is(.about-hero,.about-band) { margin-top: 0; }
+.about-band h2 { padding-block: 0; border-top: 0; }
+.about-page :is(.game-card,.portfolio-card,.talk-card) img { margin: 0; }
+.about-page .pf-slide:not([src]) { visibility: hidden; }
+
+
+/* Keep the render centered within the gallery card. */
+.pf-slide {
+  transform: scale(1.13);
+}
+.about-page :is(.about-band h2, .portfolio-card, .talk-card) {
+  scroll-margin-top: 5rem;
+}
+

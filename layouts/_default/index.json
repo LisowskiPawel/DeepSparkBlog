@@ -1,0 +1,8 @@
+{{- $index := slice -}}
+{{- range site.RegularPages -}}
+  {{- if not .Params.excludeFromSearch -}}
+    {{- $text := .Content | replaceRE "(?s)<script\\b[^>]*>.*?</script>|<style\\b[^>]*>.*?</style>|<pre\\b[^>]*>.*?</pre>" " " | plainify | htmlUnescape | replaceRE "\\s+" " " -}}
+    {{- $index = $index | append (dict "title" .Title "description" .Description "text" $text "url" .RelPermalink) -}}
+  {{- end -}}
+{{- end -}}
+{{- $index | jsonify -}}

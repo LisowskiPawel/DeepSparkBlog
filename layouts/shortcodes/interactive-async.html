@@ -10,7 +10,7 @@
     <button class="widget-btn async-ex-btn" onclick="asyncSetExample(2)">Hybrid Ray-Trace</button>
   </div>
   <div class="widget-body">
-    <div class="async-svg-wrap">
+    <div class="async-svg-wrap" tabindex="0" role="region" aria-label="Queue schedule">
       <svg id="async-svg" viewBox="0 0 700 290" style="width:100%;border-radius:.375rem;border:1px solid var(--color-neutral-200,#e5e5e5)"></svg>
     </div>
     <div class="async-legend" id="async-legend"></div>
@@ -36,8 +36,6 @@
 :is(.dark,.scheme-congo) .async-explain{background:var(--color-neutral-900)}
 .async-example-bar{display:flex;gap:.5em;flex-wrap:wrap;margin-bottom:.5em}
 .async-ex-btn:hover{border-color:var(--ds-info);color:var(--ds-info-light)}
-.async-ex-active{color:var(--ds-info);border-color:var(--ds-info);font-weight:600}
-:is(.dark,.scheme-congo) .async-ex-active{color:var(--ds-info);border-color:var(--ds-info)}
 
 /* Async widget responsive: mobile scroll wrapper */
 .async-svg-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}

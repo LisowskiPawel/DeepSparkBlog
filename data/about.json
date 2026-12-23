@@ -1,0 +1,104 @@
+{
+  "games": [
+    {
+      "title": "The Witcher 4 UE5 tech demo",
+      "link": "https://www.youtube.com/watch?v=Nthv4xF_zHU",
+      "image": "https://img.youtube.com/vi/Nthv4xF_zHU/hqdefault.jpg",
+      "caption": "CD PROJEKT RED and Epic Games · Shown at 60 fps on PS5"
+    },
+    {
+      "title": "Dying Light 2: Stay Human",
+      "link": "https://www.youtube.com/watch?v=km7pc3P6PE8",
+      "image": "https://img.youtube.com/vi/km7pc3P6PE8/hqdefault.jpg",
+      "caption": "Techland · G-buffer and lighting"
+    },
+    {
+      "title": "World War 3",
+      "link": "https://www.youtube.com/watch?v=ysgzR2jMwNE",
+      "image": "https://img.youtube.com/vi/ysgzR2jMwNE/hqdefault.jpg",
+      "caption": "The Farm 51 · Environmental shaders and rendering tools"
+    }
+  ],
+  "projects": [
+    {
+      "title": "Volumetric Fog",
+      "caption": "Dying Light 2 · Techland",
+      "link": "https://www.artstation.com/artwork/OGER3g",
+      "images": [
+        "images/about/volumetric-fog-1.webp",
+        "images/about/volumetric-fog-2.webp",
+        "images/about/volumetric-fog-3.webp"
+      ]
+    },
+    {
+      "title": "Gerstner Ocean",
+      "caption": "World War 3 · The Farm 51",
+      "link": "https://www.artstation.com/artwork/N5K5qb",
+      "poster": "images/water-poster.jpg",
+      "animation": "images/water.gif"
+    },
+    {
+      "title": "Screen Space Ambient Occlusion",
+      "caption": "Dying Light 2 · Techland",
+      "link": "https://www.artstation.com/artwork/PXOBQy",
+      "images": [
+        "images/about/screen-space-ambient-occlusion-1.webp",
+        "images/about/screen-space-ambient-occlusion-2.webp",
+        "images/about/screen-space-ambient-occlusion-3.webp"
+      ]
+    },
+    {
+      "title": "Water Rendering",
+      "caption": "Dying Light 2 · Techland",
+      "link": "https://www.artstation.com/artwork/8bmLQQ",
+      "images": [
+        "images/about/water-rendering-1.webp",
+        "images/about/water-rendering-2.webp",
+        "images/about/water-rendering-3.webp"
+      ]
+    },
+    {
+      "title": "Motion Blur",
+      "caption": "Dying Light 2 · Techland",
+      "link": "https://www.artstation.com/artwork/m83KDd",
+      "images": [
+        "images/about/motion-blur-1.webp",
+        "images/about/motion-blur-2.webp",
+        "images/about/motion-blur-3.webp"
+      ]
+    },
+    {
+      "title": "Wind Simulation",
+      "caption": "World War 3 · The Farm 51",
+      "link": "https://www.artstation.com/artwork/4XJLvn",
+      "poster": "images/simulation-poster.jpg",
+      "animation": "images/simulation.gif"
+    }
+  ],
+  "talks": [
+    {
+      "title": "Physically Based Rendering: Putting Pieces Together",
+      "caption": "Game Industry Conference · English",
+      "link": "https://www.youtube.com/watch?v=OwyMw2C4UfA",
+      "image": "https://i.ytimg.com/vi/OwyMw2C4UfA/hqdefault.jpg"
+    },
+    {
+      "title": "Illuminating the Villedor: Lighting in Dying Light 2",
+      "caption": "Game Industry Conference · with Wojciech Zeler · English",
+      "link": "https://www.youtube.com/watch?v=UOsPC_V6uxA",
+      "image": "https://i.ytimg.com/vi/UOsPC_V6uxA/hqdefault.jpg"
+    },
+    {
+      "title": "Rola programisty silnika w Unrealu",
+      "caption": "HGDC 2025 · Polish",
+      "link": "https://www.youtube.com/watch?v=8tEdoAzL0c8",
+      "image": "https://i.ytimg.com/vi/8tEdoAzL0c8/hqdefault.jpg"
+    },
+    {
+      "title": "Pakiet technicznej wiedzy dla 3D artysty",
+      "caption": "3D Community Cracow · Polish",
+      "link": "https://www.youtube.com/watch?v=z0JE_eqxrVQ",
+      "image": "https://i.ytimg.com/vi/z0JE_eqxrVQ/hqdefault.jpg"
+    }
+  ]
+}

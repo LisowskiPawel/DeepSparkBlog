@@ -3,18 +3,17 @@ title: "Frame Graph: Beyond MVP"
 date: 2026-02-10T12:00:00
 lastmod: 2026-02-23
 draft: false
-authors: ["Pawel Stolecki"]
+authors: ["Paweł Lisowski"]
 description: "Async compute and split barriers: how the frame graph compiler squeezes more performance from the same DAG."
 tags: ["rendering", "frame-graph", "gpu", "architecture"]
 categories: ["analysis"]
 series: ["Frame Graph"]
+weight: 3
 summary: "How the frame graph compiler schedules async compute across GPU queues and splits barrier transitions to hide cache-flush latency."
 listImage: "images/thumbnails/frame-graph-advanced.svg"
-showTableOfContents: false
+showTableOfContents: true
 keywords: ["async compute", "split barriers", "GPU queue", "fence minimization", "render graph optimization", "Vulkan", "D3D12"]
 ---
-
-{{< article-nav >}}
 
 <div class="ds-series-nav">
 📖 <strong>Part III of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <a href="../frame-graph-build-it/">Build It</a> → <em>Beyond MVP</em> → <a href="../frame-graph-production/">Production Engines</a>
@@ -36,10 +35,10 @@ The algorithm is called **reachability analysis**: for each pass, the compiler f
 
 ### Minimizing fences
 
-Cross-queue work needs **GPU fences**: one queue signals, the other waits. Each fence adds dead GPU time: async workloads under ~0.2 ms are unlikely to show any benefit because fence resolution overhead alone eats the gain, and AMD's RDNA Performance Guide advises minimizing queue synchronization because "each fence has a CPU and GPU cost" ([GPUOpen](https://gpuopen.com/learn/rdna-performance-guide/)). Offload three passes to async compute and you might need three separate fences, one per synchronization point, and the accumulated stall time from waiting on all of them can negate the overlap benefit entirely. The compiler applies **transitive reduction** to collapse those down:
+Cross-queue work needs **GPU fences**: one queue signals, the other waits. Queue waits can offset the overlap they enable. The cost depends on the workload and hardware. Dependency analysis can remove redundant synchronization:
 
 <div class="fg-grid-stagger ds-grid-2col">
-  <div class="fg-hoverable" style="border-radius:10px;border:1.5px solid rgba(var(--ds-danger-rgb),.25);overflow:hidden;">
+  <div style="border-radius:10px;border:1.5px solid rgba(var(--ds-danger-rgb),.25);overflow:hidden;">
     <div style="padding:.55em .9em;background:rgba(var(--ds-danger-rgb),.06);border-bottom:1px solid rgba(var(--ds-danger-rgb),.12);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-danger);">Naive: 4 fences</div>
     <div style="padding:.8em .9em;font-family:ui-monospace,monospace;font-size:.82em;line-height:1.8;">
       <span style="opacity:.5;">Graphics:</span> [A] ──<span style="color:var(--ds-danger);font-weight:600;">fence</span>──→ [C]<br>
@@ -50,7 +49,7 @@ Cross-queue work needs **GPU fences**: one queue signals, the other waits. Each 
     </div>
     <div style="padding:.5em .9em;border-top:1px solid rgba(var(--ds-danger-rgb),.1);font-size:.78em;opacity:.7;">Every cross-queue edge gets its own fence</div>
   </div>
-  <div class="fg-hoverable" style="border-radius:10px;border:1.5px solid rgba(var(--ds-success-rgb),.25);overflow:hidden;">
+  <div style="border-radius:10px;border:1.5px solid rgba(var(--ds-success-rgb),.25);overflow:hidden;">
     <div style="padding:.55em .9em;background:rgba(var(--ds-success-rgb),.06);border-bottom:1px solid rgba(var(--ds-success-rgb),.12);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-success);">Reduced: 1 fence</div>
     <div style="padding:.8em .9em;font-family:ui-monospace,monospace;font-size:.82em;line-height:1.8;">
       <span style="opacity:.5;">Graphics:</span> [A] ─────────→ [C] → [D]<br>
@@ -69,13 +68,13 @@ Cross-queue work needs **GPU fences**: one queue signals, the other waits. Each 
 Solving fences is the easy part. The compiler handles that. The harder question is whether overlapping two specific passes actually helps:
 
 <div class="fg-grid-stagger ds-grid-2col">
-  <div class="fg-hoverable" style="border-radius:10px;border:1.5px solid rgba(var(--ds-success-rgb),.25);overflow:hidden;">
+  <div style="border-radius:10px;border:1.5px solid rgba(var(--ds-success-rgb),.25);overflow:hidden;">
     <div style="padding:.6em .9em;background:rgba(var(--ds-success-rgb),.05);border-bottom:1px solid rgba(var(--ds-success-rgb),.12);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-success);">✅ Complementary</div>
     <div style="padding:.8em .9em;font-size:.88em;line-height:1.6;">
       Graphics is <strong>ROP/rasterizer-bound</strong> (shadow rasterization, geometry-dense passes) while compute runs <strong>ALU-heavy</strong> shaders (SSAO, volumetrics). Different hardware units stay busy: real parallelism, measurable frame time reduction.
     </div>
   </div>
-  <div class="fg-hoverable" style="border-radius:10px;border:1.5px solid rgba(var(--ds-danger-rgb),.25);overflow:hidden;">
+  <div style="border-radius:10px;border:1.5px solid rgba(var(--ds-danger-rgb),.25);overflow:hidden;">
     <div style="padding:.6em .9em;background:rgba(var(--ds-danger-rgb),.05);border-bottom:1px solid rgba(var(--ds-danger-rgb),.12);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-danger);">❌ Competing</div>
     <div style="padding:.8em .9em;font-size:.88em;line-height:1.6;">
       Both passes are <strong>bandwidth-bound</strong> or both <strong>ALU-heavy</strong>: they thrash each other's L2 cache and fight for CU time. The frame gets <em>slower</em> than running them sequentially. Common trap: overlapping two fullscreen post-effects.
@@ -85,7 +84,7 @@ Solving fences is the easy part. The compiler handles that. The harder question 
 
 ### Should this pass go async?
 
-<div style="margin:1.5em 0;display:flex;align-items:stretch;gap:0;font-size:.88em;">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Async compute decision diagram" style="margin:1.5em 0;display:flex;align-items:stretch;gap:0;font-size:.88em;">
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;">
     <div style="width:100%;flex:1;display:flex;align-items:center;justify-content:center;padding:.7em .6em;border-radius:8px;background:rgba(var(--ds-indigo-rgb),.06);border:1.5px solid rgba(var(--ds-indigo-rgb),.15);text-align:center;font-weight:700;">Is Compute Shader?</div>
     <div style="margin-top:.4em;font-size:.78em;color:var(--ds-danger);text-align:center;line-height:1.35;opacity:.85;">❌ requires raster pipeline</div>
@@ -126,7 +125,7 @@ A **regular barrier** does a cache flush, state change, and cache invalidate in 
 
 A **split barrier** breaks the transition into two halves and spreads them apart:
 
-<div style="margin:1.4em 0;font-size:.88em;">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Split barrier timeline" style="margin:1.4em 0;font-size:.88em;">
   <div style="display:flex;align-items:stretch;gap:0;border-radius:10px;overflow:hidden;border:1.5px solid rgba(var(--ds-indigo-rgb),.15);">
     <div style="background:rgba(var(--ds-info-rgb),.08);padding:.8em 1em;border-right:3px solid var(--ds-info);min-width:130px;text-align:center;">
       <div style="font-weight:800;font-size:.95em;">Source pass</div>
@@ -176,23 +175,23 @@ The passes between begin and end are the **overlap gap**, executing while the ca
 
 ### How much gap is enough?
 
-<div class="fg-grid-stagger" style="display:grid;grid-template-columns:repeat(4,1fr);gap:.6em;margin:1.2em 0;">
-  <div class="fg-hoverable" style="border-radius:8px;border:1.5px solid rgba(var(--ds-danger-rgb),.2);background:rgba(var(--ds-danger-rgb),.03);padding:.7em .8em;text-align:center;">
+<div class="barrier-gap-grid">
+  <div style="border-radius:8px;border:1.5px solid rgba(var(--ds-danger-rgb),.2);background:rgba(var(--ds-danger-rgb),.03);padding:.7em .8em;text-align:center;">
     <div style="font-weight:800;font-size:1.3em;color:var(--ds-danger);">0</div>
     <div style="font-size:.8em;font-weight:600;margin:.25em 0;">passes</div>
     <div style="font-size:.78em;opacity:.7;">No gap: degenerates into a regular barrier with extra API cost</div>
   </div>
-  <div class="fg-hoverable" style="border-radius:8px;border:1.5px solid rgba(var(--ds-warn-rgb),.2);background:rgba(var(--ds-warn-rgb),.03);padding:.7em .8em;text-align:center;">
+  <div style="border-radius:8px;border:1.5px solid rgba(var(--ds-warn-rgb),.2);background:rgba(var(--ds-warn-rgb),.03);padding:.7em .8em;text-align:center;">
     <div style="font-weight:800;font-size:1.3em;color:var(--ds-warn);">1</div>
     <div style="font-size:.8em;font-weight:600;margin:.25em 0;">pass</div>
     <div style="font-size:.78em;opacity:.7;">Marginal: might not cover the full flush latency</div>
   </div>
-  <div class="fg-hoverable" style="border-radius:8px;border:1.5px solid rgba(var(--ds-success-rgb),.25);background:rgba(var(--ds-success-rgb),.03);padding:.7em .8em;text-align:center;">
+  <div style="border-radius:8px;border:1.5px solid rgba(var(--ds-success-rgb),.25);background:rgba(var(--ds-success-rgb),.03);padding:.7em .8em;text-align:center;">
     <div style="font-weight:800;font-size:1.3em;color:var(--ds-success);">2+</div>
     <div style="font-size:.8em;font-weight:600;margin:.25em 0;">passes</div>
-    <div style="font-size:.78em;opacity:.7;">Cache flush fully hidden: measurable frame time reduction</div>
+    <div style="font-size:.78em;opacity:.7;">More opportunity to overlap the transition</div>
   </div>
-  <div class="fg-hoverable" style="border-radius:8px;border:1.5px solid rgba(var(--ds-indigo-rgb),.2);background:rgba(var(--ds-indigo-rgb),.03);padding:.7em .8em;text-align:center;">
+  <div style="border-radius:8px;border:1.5px solid rgba(var(--ds-indigo-rgb),.2);background:rgba(var(--ds-indigo-rgb),.03);padding:.7em .8em;text-align:center;">
     <div style="font-weight:800;font-size:1.3em;color:var(--ds-indigo);">∞</div>
     <div style="font-size:.8em;font-weight:600;margin:.25em 0;">cross-queue</div>
     <div style="font-size:.78em;opacity:.7;">Can't split across queues: use an async fence instead</div>
@@ -217,7 +216,7 @@ The explorer below is a production-scale graph. Toggle each compiler feature on 
 
 ### What's next
 
-Async compute and split barriers are compiler features: they plug into the same DAG we built in Part II. But how do production engines actually ship all of this at scale? [Part IV: Production Engines](../frame-graph-production/) examines UE5's RDG and Frostbite's FrameGraph side by side, covering parallel command recording, legacy migration, and the engineering trade-offs that only matter at 700+ passes per frame.
+Async compute and split barriers are compiler features: they plug into the same DAG we built in Part II. But how do production engines actually ship all of this at scale? [Part IV: Production Engines](../frame-graph-production/) examines UE5's RDG and Frostbite's FrameGraph side by side, covering parallel command recording, legacy migration, and the engineering trade-offs that only matter in larger graphs.
 
 ---
 

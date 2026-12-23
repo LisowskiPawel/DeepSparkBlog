@@ -9,10 +9,10 @@
         <button class="widget-pill alias-ex-btn" data-ex="2" onclick="aliasSetExample(2)">Forward (4 res)</button>
       </div>
       <div class="widget-toolbar-right">
-        <label class="alias-toggle">
-          <input type="checkbox" id="alias-check" onchange="aliasToggle(this.checked)">
-          <span class="alias-toggle-slider"></span>
-          <span class="alias-toggle-label">Aliasing</span>
+        <label class="widget-switch">
+          <input class="sr-only" type="checkbox" role="switch" id="alias-check" onchange="aliasToggle(this.checked)">
+          <span class="widget-switch-track" aria-hidden="true"></span>
+          <span>Aliasing</span>
         </label>
         <div class="alias-vram" id="alias-vram"></div>
       </div>
@@ -21,29 +21,14 @@
 </div>
 
 <style>
-.alias-toggle{display:flex;align-items:center;gap:.5em;cursor:pointer;user-select:none}
-.alias-toggle input{display:none}
-.alias-toggle-slider{width:40px;height:22px;background:var(--color-neutral-300,#d4d4d4);border-radius:11px;position:relative;transition:background .25s;box-shadow:inset 0 1px 3px rgba(0,0,0,.12);animation:aliasPulse 2s ease-in-out infinite}
-@keyframes aliasPulse{0%,100%{box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 0 0 0 rgba(var(--ds-success-rgb),.45)}50%{box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 0 0 6px rgba(var(--ds-success-rgb),0)}}
-.alias-toggle:hover .alias-toggle-slider{animation:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 0 0 3px rgba(var(--ds-success-rgb),.25)}
-.alias-toggle-slider::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.alias-toggle input:checked+.alias-toggle-slider{background:var(--ds-success);animation:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
-.alias-toggle input:checked+.alias-toggle-slider::after{transform:translateX(18px)}
-.alias-toggle-label{font-weight:600;font-size:.8em;font-family:ui-monospace,monospace}
 .alias-vram{font-family:ui-monospace,monospace;font-size:.8em;font-weight:700;padding:.2em .5em;border-radius:.25em;transition:background .3s,color .3s}
-.alias-vram.saving{background:var(--ds-success);color:#fff}
-.alias-vram.no-save{background:var(--color-neutral-200,#e5e5e5);color:var(--color-neutral-700)}
-:is(.dark,.scheme-congo) .alias-vram.no-save{background:var(--color-neutral-700);color:var(--color-neutral-300)}
+.alias-vram.saving{background:rgba(var(--ds-success-rgb),.14);color:var(--ds-success-light)}
+.alias-vram.no-save{background:var(--site-bg);color:var(--site-copy)}
 #alias-canvas{width:100%;border-radius:.375rem;border:1px solid var(--color-neutral-200,#e5e5e5)}
 :is(.dark,.scheme-congo) #alias-canvas{border-color:var(--color-neutral-700)}
-.alias-ex-active{color:var(--ds-info);border-color:var(--ds-info);font-weight:600}
-:is(.dark,.scheme-congo) .alias-ex-active{color:var(--ds-info);border-color:var(--ds-info)}
 
 /* Aliasing toggle responsive */
 @media (max-width: 500px) {
-  .alias-toggle-slider{width:44px;height:24px;border-radius:12px}
-  .alias-toggle-slider::after{width:20px;height:20px}
-  .alias-toggle input:checked+.alias-toggle-slider::after{transform:translateX(20px)}
   .alias-vram{font-size:.72em}
 }
 </style>
@@ -253,7 +238,7 @@ function roundRect(c,x,y,w,h,r){
   c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
 }
 
-window.aliasToggle=function(on){aliasOn=on;draw();};
+window.aliasToggle=function(on){aliasOn=on;resizeCanvas();};
 window.aliasReset=function(){loadExample(curExIdx)};
 window.aliasSetExample=loadExample;
 
@@ -280,22 +265,11 @@ function resizeCanvas(){
   draw();
 }
 
-/* ── Lazy-init: defer until widget scrolls into view ── */
-var _aliasEl=document.getElementById('alias-widget');
-var _aliasReady=false;
-function _aliasBootstrap(){
-  if(_aliasReady) return; _aliasReady=true;
-  loadExample(0);
-  requestAnimationFrame(()=>{resizeCanvas();});
-  window.addEventListener("resize",()=>{requestAnimationFrame(resizeCanvas);});
-}
-var _aliasObs=new IntersectionObserver(function(entries){
-  if(entries[0].isIntersecting){_aliasObs.disconnect();_aliasBootstrap();}
-},{rootMargin:'200px'});
-_aliasObs.observe(_aliasEl);
+loadExample(0);
+window.addEventListener("resize",()=>requestAnimationFrame(resizeCanvas));
 
 // Re-draw on theme change (re-resolve colors for new theme)
-const themeObs=new MutationObserver(()=>{if(_aliasReady){_resolveEl=null;loadExample(curExIdx);}});
+const themeObs=new MutationObserver(()=>{loadExample(curExIdx);});
 themeObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 })();
 </script>

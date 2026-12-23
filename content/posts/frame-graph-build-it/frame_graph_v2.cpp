@@ -1,8 +1,8 @@
 #include "frame_graph_v2.h"
 #include <algorithm>
-#include <cassert>
 #include <cstdio>
 #include <queue>
+#include <stdexcept>
 #include <unordered_set>
 
 // == FrameGraph implementation =================================
@@ -103,6 +103,13 @@ void FrameGraph::Execute()
 
 void FrameGraph::BuildEdges()
 {
+	for (auto& pass : passes)
+	{
+		pass.successors.clear();
+		pass.inDegree = 0;
+		pass.alive = pass.hasSideEffects;
+	}
+
 	for (PassIndex i = 0; i < passes.size(); i++)
 	{
 		// Deduplicate dependency edges and build successor list.
@@ -143,7 +150,8 @@ std::vector<PassIndex> FrameGraph::TopoSort()
 				q.push(succ);
 		}
 	}
-	assert(order.size() == passes.size() && "Cycle detected!");
+	if (order.size() != passes.size())
+		throw std::logic_error("Frame graph contains a cycle. Use ReadWrite for a read and write in the same pass.");
 	printf("  Topological order: ");
 	for (PassIndex i = 0; i < order.size(); i++)
 	{
@@ -156,16 +164,22 @@ std::vector<PassIndex> FrameGraph::TopoSort()
 
 void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
 {
-	// Mark the last pass (present) as alive, then walk backward.
-	if (sorted.empty())
-		return;
-	passes[sorted.back()].alive = true;
-	for (int i = static_cast<int>(sorted.size()) - 1; i >= 0; i--)
+	// Imported writes and declared side effects are observable outside the graph.
+	for (auto& pass : passes)
 	{
-		if (!passes[sorted[i]].alive)
+		for (ResourceHandle h : pass.writes)
+		{
+			if (entries[h.index].imported)
+				pass.alive = true;
+		}
+	}
+	for (auto it = sorted.rbegin(); it != sorted.rend(); ++it)
+	{
+		const auto& pass = passes[*it];
+		if (!pass.alive)
 			continue;
-		for (PassIndex dep : passes[sorted[i]].dependsOn)
-			passes[dep].alive = true;
+		for (PassIndex dependency : pass.dependsOn)
+			passes[dependency].alive = true;
 	}
 	printf("  Culling result:   ");
 	for (PassIndex i = 0; i < passes.size(); i++)
@@ -179,6 +193,10 @@ void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
 std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<PassIndex>& sorted)
 {
 	std::vector<std::vector<Barrier>> result(sorted.size());
+	std::vector<ResourceState> currentStates;
+	currentStates.reserve(entries.size());
+	for (const auto& entry : entries)
+		currentStates.push_back(entry.initialState);
 
 	for (PassIndex orderIdx = 0; orderIdx < sorted.size(); orderIdx++)
 	{
@@ -205,10 +223,10 @@ std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<
 		auto recordTransition = [&](ResourceHandle h, bool isWrite)
 		{
 			ResourceState needed = StateForUsage(h, isWrite);
-			if (entries[h.index].currentState != needed)
+			if (currentStates[h.index] != needed)
 			{
-				result[orderIdx].push_back({h.index, entries[h.index].currentState, needed});
-				entries[h.index].currentState = needed;
+				result[orderIdx].push_back({h.index, currentStates[h.index], needed});
+				currentStates[h.index] = needed;
 			}
 		};
 		for (auto& h : passes[passIdx].reads)
@@ -220,7 +238,7 @@ std::vector<std::vector<Barrier>> FrameGraph::ComputeBarriers(const std::vector<
 	uint32_t total = 0;
 	for (auto& v : result)
 		total += static_cast<uint32_t>(v.size());
-	printf("  Barriers computed: %u transition(s) across %u passes\n", total, static_cast<uint32_t>(sorted.size()));
+	printf("  Barriers computed: %u barrier(s) across %u passes\n", total, static_cast<uint32_t>(sorted.size()));
 	return result;
 }
 

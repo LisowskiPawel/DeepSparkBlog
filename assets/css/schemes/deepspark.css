@@ -1,34 +1,28 @@
-/* Deep Spark color scheme
- * ─────────────────────────────────────────────────────────────────
- * Thread Orange:   #FF9F1C  (255, 159, 28)  — primary accent
- * Ray Gold:        #FFD166  (255, 209, 102) — highlight / glow
- * Burnt Orange:    #E8720C  (232, 114, 12)  — warm secondary
- * Light Orange:    #FFB347  (255, 179, 71)  — soft accent
- * Graphite Black:  #0B0B0E  (11, 11, 14)    — deep background
- * Burnt Umber:     #3A1700  (58, 23, 0)     — secondary dark
- * Warm White:      #F5F5F7  (245, 245, 247) — primary text
- * Muted Gray:      #A1A1AA  (161, 161, 170) — muted text
- * ─────────────────────────────────────────────────────────────────
- *
- *  SINGLE SOURCE OF TRUTH for brand colours.
- *  Every CSS / shortcode / page should reference --ds-* variables
- *  instead of hardcoding hex or rgba values.
- * ─────────────────────────────────────────────────────────────────
- */
+/* Deep Spark site surfaces, brand and diagram colors */
 
 :root {
-  /* ── Deep Spark brand palette (hex) ──────────────────────────── */
-  --ds-orange:      #FF9F1C;    /* Thread Orange — primary accent  */
-  --ds-gold:        #FFD166;    /* Ray Gold — highlight / glow     */
-  --ds-burnt:       #E8720C;    /* Burnt Orange — warm secondary   */
-  --ds-light:       #FFB347;    /* Light Orange — soft accent      */
+  --site-bg: rgb(var(--color-neutral-800));
+  --site-base: rgb(var(--color-neutral-900));
+  --site-surface: rgb(var(--color-neutral-700));
+  --site-ink: rgb(var(--color-neutral));
+  --site-copy: rgb(var(--color-neutral-200));
+  --site-muted: rgb(var(--color-neutral-300));
+  --site-rule: #363337;
+  --site-accent: var(--ds-accent);
+  --site-accent-hover: var(--ds-highlight);
+  --site-accent-ink: #21160e;
+
+  --ds-orange:      rgb(var(--ds-orange-rgb));
+  --ds-gold:        rgb(var(--ds-gold-rgb));
+  --ds-burnt:       rgb(var(--ds-burnt-rgb));
+  --ds-light:       rgb(var(--ds-light-rgb));
 
   /* ── RGB triplets for rgba() usage ───────────────────────────── */
   /*    Usage: rgba(var(--ds-orange-rgb), 0.15)                    */
-  --ds-orange-rgb:  255, 159, 28;
-  --ds-gold-rgb:    255, 209, 102;
-  --ds-burnt-rgb:   232, 114, 12;
-  --ds-light-rgb:   255, 179, 71;
+  --ds-orange-rgb:  236, 181, 122;
+  --ds-gold-rgb:    255, 218, 172;
+  --ds-burnt-rgb:   194, 128, 77;
+  --ds-light-rgb:   242, 197, 149;
 
   /* ── Functional / semantic tokens ────────────────────────────── */
   /*    Map brand colours to roles so changes propagate everywhere */
@@ -96,37 +90,37 @@
   --ds-part-4:     var(--ds-danger);
 
   /* ── Neutral scale — Graphite → Warm White ───────────────────── */
-  --color-neutral: 245, 245, 247;               /* Warm White (text) */
-  --color-neutral-50: 245, 245, 247;            /* Warm White */
-  --color-neutral-100: 230, 230, 234;
-  --color-neutral-200: 200, 200, 206;
-  --color-neutral-300: 161, 161, 170;           /* Muted Gray */
-  --color-neutral-400: 120, 120, 130;
-  --color-neutral-500: 80, 80, 90;
-  --color-neutral-600: 58, 23, 0;               /* Burnt Umber hint */
-  --color-neutral-700: 30, 28, 26;
-  --color-neutral-800: 18, 18, 22;
-  --color-neutral-900: 11, 11, 14;              /* Graphite Black */
+  --color-neutral: 245, 241, 238;
+  --color-neutral-50: var(--color-neutral);
+  --color-neutral-100: 229, 224, 222;
+  --color-neutral-200: 211, 205, 206;
+  --color-neutral-300: 176, 169, 173;
+  --color-neutral-400: 141, 134, 139;
+  --color-neutral-500: 103, 97, 103;
+  --color-neutral-600: 68, 63, 68;
+  --color-neutral-700: 33, 31, 35;
+  --color-neutral-800: 22, 21, 24;
+  --color-neutral-900: 15, 14, 17;
 
-  /* Primary — Thread Orange (#FF9F1C) */
+  /* Primary — copper */
   --color-primary-50: 255, 247, 235;
   --color-primary-100: 255, 237, 210;
   --color-primary-200: 255, 220, 170;
-  --color-primary-300: 255, 195, 120;
-  --color-primary-400: 255, 175, 70;
-  --color-primary-500: 255, 159, 28;            /* Thread Orange */
-  --color-primary-600: 230, 135, 20;
+  --color-primary-300: var(--ds-gold-rgb);
+  --color-primary-400: var(--ds-orange-rgb);
+  --color-primary-500: 219, 158, 99;
+  --color-primary-600: var(--ds-burnt-rgb);
   --color-primary-700: 200, 110, 15;
   --color-primary-800: 160, 85, 10;
   --color-primary-900: 120, 60, 5;
 
-  /* Secondary — Ray Gold (#FFD166) for highlights */
+  /* Secondary — warm highlights */
   --color-secondary-50: 255, 252, 245;
   --color-secondary-100: 255, 248, 230;
   --color-secondary-200: 255, 240, 200;
   --color-secondary-300: 255, 225, 150;
-  --color-secondary-400: 255, 215, 120;
-  --color-secondary-500: 255, 209, 102;         /* Ray Gold */
+  --color-secondary-400: var(--ds-gold-rgb);
+  --color-secondary-500: var(--ds-light-rgb);
   --color-secondary-600: 240, 185, 70;
   --color-secondary-700: 210, 155, 50;
   --color-secondary-800: 170, 120, 35;

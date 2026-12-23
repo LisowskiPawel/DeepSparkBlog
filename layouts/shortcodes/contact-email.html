@@ -1,0 +1,12 @@
+<div class="contact-hero">
+  <div class="contact-left">
+    <h1 class="contact-heading">Get in <span>touch.</span></h1>
+    <p class="contact-tagline">Collaborations, content inquiries, or just a good conversation about graphics engineering.</p>
+  </div>
+  {{ with site.Params.author.email }}
+    <a class="contact-email-card" href="mailto:{{ . }}">
+      <span class="contact-email-card-icon" aria-hidden="true">{{ partial "icon.html" "envelope" }}</span>
+      <span>{{ . }}</span>
+    </a>
+  {{ end }}
+</div>

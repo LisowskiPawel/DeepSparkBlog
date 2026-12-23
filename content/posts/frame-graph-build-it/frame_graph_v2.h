@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // == Resource description (virtual until compile) ==============
@@ -88,7 +89,7 @@ struct ResourceEntry
 {
 	ResourceDesc desc;
 	std::vector<ResourceVersion> versions;  // version 0, 1, 2...
-	ResourceState currentState = ResourceState::Undefined;
+	ResourceState initialState = ResourceState::Undefined;
 	bool imported = false;  // imported resources are not owned by the graph
 };
 
@@ -105,6 +106,7 @@ struct RenderPass
 	std::vector<PassIndex> dependsOn;        // passes this pass depends on
 	std::vector<PassIndex> successors;       // passes that depend on this pass
 	uint32_t inDegree = 0;                   // for Kahn's
+	bool hasSideEffects = false;
 	bool alive = false;                      // for culling
 };
 
@@ -124,12 +126,13 @@ class FrameGraph
 	// Declare a write -- creates a new version of the resource.
 	void Write(PassIndex passIdx, ResourceHandle h);
 
-	// Declare a UAV access -- read + write on the same version.
+	// Declare a UAV access -- read the current version and produce the next version.
 	void ReadWrite(PassIndex passIdx, ResourceHandle h);
 
-	template <typename SetupFn, typename ExecFn> void AddPass(const std::string& name, SetupFn&& setup, ExecFn&& exec)
+	template <typename SetupFn, typename ExecFn> void AddPass(const std::string& name, SetupFn&& setup, ExecFn&& exec, bool hasSideEffects = false)
 	{
 		passes.push_back({name, std::forward<SetupFn>(setup), std::forward<ExecFn>(exec)});
+		passes.back().hasSideEffects = hasSideEffects;
 		passes.back().Setup();
 	}
 

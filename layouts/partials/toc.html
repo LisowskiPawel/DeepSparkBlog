@@ -1,0 +1,8 @@
+{{ $contents := .TableOfContents | replaceRE " id=\"TableOfContents\"" " aria-label=\"On this page\"" | safeHTML }}
+<div class="site-toc hidden lg:block">
+  {{ $contents }}
+</div>
+<details class="site-toc lg:hidden">
+  <summary>On this page</summary>
+  {{ $contents }}
+</details>

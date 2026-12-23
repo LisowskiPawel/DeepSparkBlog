@@ -7,3 +7,12 @@
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/*
+!.idea/vcs.xml
+
+# Locally compiled article examples
+/content/posts/frame-graph-build-it/*.exe
+/content/posts/frame-graph-build-it/*.obj
+
+# Project-local tool installations
+/.tools/

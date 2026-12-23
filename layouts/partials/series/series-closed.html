@@ -1,0 +1,11 @@
+{{ if in .Params.series "Frame Graph" }}
+  {{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
+  <nav class="site-series-end" aria-label="Frame Graph Series">
+    {{ $laterParts := where $parts "Weight" "gt" .Weight }}
+    {{ range first 1 $laterParts.ByWeight }}
+      <a href="{{ .RelPermalink }}">Next in the series: {{ .Title }} <span aria-hidden="true">→</span></a>
+    {{ else }}
+      <a href="{{ (site.GetPage "/posts/series/frame-graph").RelPermalink }}">All articles in the series <span aria-hidden="true">→</span></a>
+    {{ end }}
+  </nav>
+{{ end }}

@@ -1,36 +1,22 @@
-﻿# Deep Spark
+# Deep Spark
 
-Deep Spark is a graphics engineering blog by [Pawel Stolecki](https://stoleckipawel.dev/about/).
+[Deep Spark](https://stoleckipawel.dev/) is Paweł Lisowski’s graphics engineering blog. The four-part [Frame Graph series](https://stoleckipawel.dev/posts/series/frame-graph/) covers scheduling, a runnable C++17 model, async compute, and Unreal Engine’s Render Dependency Graph.
 
-The articles are about scalable rendering systems, GPU architecture, and low-level graphics programming under real frame-budget constraints.
+## Run locally
 
-## What you'll find here
- 
-- Articles on frame graphs, render scheduling, GPU barriers, memory aliasing, async compute, and production rendering architecture.
-- A four-part frame graph series that starts with the core model, builds a working C++ version, then moves into queue scheduling and production-scale systems.
-- Context from real rendering work across shipped games, engine work, and performance-focused graphics systems.
+Install Hugo **0.172.3 extended**, the version used by GitHub Pages and the upper version supported by Blowfish **3.13.0**. After cloning, from the repository root run
 
-Current core series:
+```sh
+git submodule update --init --recursive
+hugo server
+```
 
-1. Theory: why frame graphs exist and how they handle scheduling, barriers, culling, and VRAM aliasing.
-2. Build It: a C++ implementation built in three iterations.
-3. Beyond MVP: async compute, queue scheduling, and split barriers.
-4. Production Engines: how the same ideas scale toward systems such as UE5 RDG.
+On Windows, `preview-local.bat` runs the server in the current terminal. Open the URL printed by Hugo in a browser. The launchers use a local executable at `.tools/hugo/hugo.exe` when present, then fall back to `hugo` on your PATH.
 
-## Who it's for
+In Rider, open the `DeepSparkBlog` directory as its own project. Its Git mapping points to this project root. On Windows, run `.\preview-local.bat` from the blog’s terminal.
 
-This blog is for people working in or moving toward:
+Build the production site with `hugo --minify --panicOnWarning`. GitHub Pages serves the build from `main` via the deployment workflow. The live hostname is configured in Hugo, in `static/CNAME`, and in the GitHub Pages settings.
 
-- graphics programming
-- rendering engineering
-- engine architecture
-- GPU performance and optimization
-- low-level real-time systems
+## Source
 
-## Read it
-
-The blog is available online at [stoleckipawel.dev](https://stoleckipawel.dev).
-
-## Notes
-
-All written content belongs to Pawel Stolecki. Theme components remain under their respective upstream licensing.
+Articles and their downloadable C++ examples live under `content/posts`. The site’s templates and assets live in `layouts` and `assets`. Blowfish is pinned as a Git submodule and retains its upstream license.

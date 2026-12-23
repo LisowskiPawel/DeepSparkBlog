@@ -3,18 +3,17 @@ title: "Frame Graph: Build It"
 date: 2026-02-10
 lastmod: 2026-02-23
 draft: false
-authors: ["Pawel Stolecki"]
+authors: ["Paweł Lisowski"]
 description: "Three iterations from blank file to working frame graph with automatic barriers and memory aliasing."
 tags: ["rendering", "frame-graph", "gpu", "architecture", "cpp"]
 categories: ["analysis"]
 series: ["Frame Graph"]
+weight: 2
 summary: "Three C++ iterations (v1 scaffold, v2 dependencies and barriers, v3 lifetime analysis and memory aliasing), building a complete frame graph from scratch."
 listImage: "images/thumbnails/frame-graph-theory-f2.svg"
-showTableOfContents: false
+showTableOfContents: true
 keywords: ["frame graph C++", "render graph implementation", "topological sort", "Kahn algorithm", "barrier insertion", "memory aliasing", "resource lifetime", "GPU programming"]
 ---
-
-{{< article-nav >}}
 
 <div class="ds-series-nav">
 📖 <strong>Part II of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <em>Build It</em> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <a href="../frame-graph-production/">Production Engines</a>
@@ -252,7 +251,7 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
   <td style="padding:.5em .6em;">What is a resource handle?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Plain <code>uint32_t</code> index</strong></td>
   <td style="padding:.5em .6em;opacity:.8;">One integer, trivially copyable. No templates, no overhead.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Typed wrappers: <code>FRDGTextureRef</code> / <code>FRDGBufferRef</code>. Compile-time safety for 700+ passes (UE5).</td>
+  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Typed wrappers: <code>FRDGTextureRef</code> / <code>FRDGBufferRef</code>. Compile-time resource typing (UE5).</td>
 </tr>
 <tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-code-light);border-bottom:1px solid rgba(var(--ds-code-rgb),.12);">COMPILE: what the graph analyser decides</td></tr>
 <tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
@@ -476,7 +475,7 @@ Four steps in strict order, each one's output feeding the next:
 
 ### Resource versioning: the data structure
 
-Every write bumps a version number, and every read attaches to the current version. That’s enough to produce precise dependency edges ([theory refresher](/posts/frame-graph-theory/#how-edges-form--resource-versioning)).
+Every write bumps a version number, and every read attaches to the current version. That’s enough to produce precise dependency edges ([theory refresher](/posts/frame-graph-theory/#reads-writes-and-edges)).
 
 The key data structure: each resource entry tracks its **current version** (incremented on write) and a **writer pass index** per version. When a pass calls `Read(h)`, the graph looks up the current version's writer and adds a dependency edge from that writer to the reading pass.
 
@@ -613,7 +612,7 @@ Every `Write()` adds a WAW edge from the previous writer (if any) plus WAR edges
 
 ### Topological sort (Kahn's algorithm)
 
-With edges in place, we need an execution order that respects every dependency. Kahn’s algorithm ([theory refresher](/posts/frame-graph-theory/#sorting-and-culling)) gives us one in O(V+E). `BuildEdges()` deduplicates the raw `dependsOn` entries and builds the adjacency list. `TopoSort()` does the zero-in-degree queue drain:
+With edges in place, we need an execution order that respects every dependency. Kahn’s algorithm ([theory refresher](/posts/frame-graph-theory/#sorting)) gives us one in O(V+E). `BuildEdges()` deduplicates the raw `dependsOn` entries and builds the adjacency list. `TopoSort()` does the zero-in-degree queue drain:
 
 {{< code-diff title="v2, Edge deduplication (BuildEdges)" collapsible="true" >}}
 @@ frame_graph_v2.h, RenderPass gets successors + inDegree (for Kahn's) @@
@@ -671,7 +670,8 @@ With the adjacency list built, `TopoSort()` implements Kahn's zero-in-degree que
 +        }
 +    }
 +    // If we didn't visit every pass, the graph has a cycle, invalid.
-+    assert(order.size() == passes.size() && "Cycle detected!");
++    if (order.size() != passes.size())
++        throw std::logic_error("Frame graph contains a cycle.");
 +    return order;
 +}
 {{< /code-diff >}}
@@ -682,34 +682,32 @@ With the adjacency list built, `TopoSort()` implements Kahn's zero-in-degree que
 
 ### Pass culling
 
-A sorted graph still runs passes nobody reads from. Culling is dead-code elimination for GPU work ([theory refresher](/posts/frame-graph-theory/#sorting-and-culling)), using a single backward walk that marks the final pass alive, then propagates through `dependsOn` edges:
+A sorted graph still runs passes nobody reads from. Culling is dead-code elimination for GPU work ([theory refresher](/posts/frame-graph-theory/#sorting)), by marking imported writes and declared side effects as live, then propagating through `dependsOn` edges:
 
 <div class="ext-ref"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine">UE5 Render Dependency Graph</a> — automatically culls passes with zero consumers using the same reference-counting approach</div>
 
-{{< code-diff title="v2, Pass culling" collapsible="true" >}}
-@@ frame_graph_v2.h, RenderPass gets alive flag @@
- struct RenderPass
- {
-     ...
-+    bool alive = false;  // survives the cull?
- };
-
-@@ frame_graph_v2.cpp, Cull() @@
-+// Dead-code elimination: walk backward from the final output pass, marking dependencies alive.
-+void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
-+{
-+    if (sorted.empty())
-+        return;
-+    passes[sorted.back()].alive = true;  // last pass = the final output (e.g. Present)
-+    for (int i = static_cast<int>(sorted.size()) - 1; i >= 0; i--)
-+    {
-+        if (!passes[sorted[i]].alive)
-+            continue;  // skip dead passes
-+        for (PassIndex dep : passes[sorted[i]].dependsOn)
-+            passes[dep].alive = true;  // my dependency is needed → keep it alive
-+    }
-+}
-{{< /code-diff >}}
+```cpp
+void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
+{
+	// Imported writes and declared side effects are observable outside the graph.
+	for (auto& pass : passes)
+	{
+		for (ResourceHandle h : pass.writes)
+		{
+			if (entries[h.index].imported)
+				pass.alive = true;
+		}
+	}
+	for (auto it = sorted.rbegin(); it != sorted.rend(); ++it)
+	{
+		const auto& pass = passes[*it];
+		if (!pass.alive)
+			continue;
+		for (PassIndex dependency : pass.dependsOn)
+			passes[dependency].alive = true;
+	}
+}
+```
 
 ---
 
@@ -717,11 +715,13 @@ A sorted graph still runs passes nobody reads from. Culling is dead-code elimina
 
 ### Barrier insertion
 
-GPUs need explicit state transitions between resource usages: color attachment to shader read, undefined to depth, etc. The graph already knows every resource's read/write history ([theory refresher](/posts/frame-graph-theory/#barriers)), so the compiler can figure out every transition *before* execution starts.
+This example models state transitions between resource usages: color attachment to shader read, undefined to depth, etc. The graph already knows every resource's read/write history ([theory refresher](/posts/frame-graph-theory/#barriers)), so the compiler can figure out every transition *before* execution starts.
+
+This CPU model prints transitions and does not issue GPU commands or handle same-state UAV ordering.
 
 The idea: walk the sorted pass list, compare each resource's tracked state to what the pass needs, and record a barrier when they differ. This is where we introduce the **compile / execute split**: `Compile()` precomputes every transition into a `CompiledPlan`, and `Execute()` replays them. No state tracking at execution time, no decisions, just playback.
 
-First, the new types. `ResourceState` is an enum with six values (Undefined, ColorAttachment, DepthAttachment, ShaderRead, UnorderedAccess, Present). `Barrier` pairs a resource index with old/new state. `ResourceEntry` gains a `currentState` field, and `ImportResource` takes an initial state so the swapchain can start as `Present`:
+First, the new types. `ResourceState` is an enum with six values (Undefined, ColorAttachment, DepthAttachment, ShaderRead, UnorderedAccess, Present). `Barrier` pairs a resource index with old/new state. `ResourceEntry` gains an `initialState` field, and `ImportResource` takes an initial state so the swapchain can start as `Present`:
 
 {{< code-diff title="v2, ResourceState, Barrier & ResourceEntry changes" collapsible="true" >}}
 @@ frame_graph_v2.h, ResourceState enum + Barrier struct @@
@@ -743,11 +743,11 @@ First, the new types. `ResourceState` is an enum with six values (Undefined, Col
 +    ResourceState newState;       // state this pass requires
 +};
 
-@@ frame_graph_v2.h, ResourceEntry gets currentState @@
+@@ frame_graph_v2.h, ResourceEntry gets initialState @@
  struct ResourceEntry
  {
      ...
-+    ResourceState currentState = ResourceState::Undefined;
++    ResourceState initialState = ResourceState::Undefined;
  };
 
 @@ frame_graph_v2.h, ImportResource() accepts initial state @@
@@ -827,10 +827,10 @@ With the required state known, `recordTransition` compares it to the resource's 
 +        auto recordTransition = [&](ResourceHandle h, bool isWrite)
 +        {
 +            ResourceState needed = StateForUsage(h, isWrite);
-+            if (entries[h.index].currentState != needed)
++            if (currentStates[h.index] != needed)
 +            {
-+                result[orderIdx].push_back({h.index, entries[h.index].currentState, needed});
-+                entries[h.index].currentState = needed;
++                result[orderIdx].push_back({h.index, currentStates[h.index], needed});
++                currentStates[h.index] = needed;
 +            }
 +        };
 +        for (auto& h : passes[passIdx].reads)
@@ -924,7 +924,7 @@ The implementation adds two data structures (`Lifetime`, tracking first/last sor
 +// A physical memory slot, multiple virtual resources can reuse it if their lifetimes don't overlap.
 +struct PhysicalBlock
 +{
-+    uint32_t sizeBytes = 0;        // block size (aligned)
++    uint64_t sizeBytes = 0;        // block size (aligned)
 +    PassIndex availAfter = 0;      // free after this sorted pass
 +};
 +
@@ -948,14 +948,14 @@ The implementation adds two data structures (`Lifetime`, tracking first/last sor
  };
 {{< /code-diff >}}
 
-To alias at the heap level, we need to know sizes. `AllocSize()` computes an aligned allocation size per resource: `width × height × BytesPerPixel`, rounded up to 64 KB (the same placement alignment real GPUs enforce). The diff adds `AllocSize()`, `AlignUp()`, and `BytesPerPixel()`:
+To alias at the heap level, we need to know sizes. `AllocSize()` computes an aligned allocation size per resource: `width × height × BytesPerPixel`, rounded up to 64 KiB (an illustrative alignment for this model). The diff adds `AllocSize()`, `AlignUp()`, and `BytesPerPixel()`:
 
 {{< code-diff title="v3, Allocation helpers (AllocSize, alignment)" collapsible="true" >}}
 @@ frame_graph_v3.h, Allocation helpers @@
 +// Minimum placement alignment for aliased heap resources (real APIs enforce similar, e.g. 64 KB).
 +static constexpr uint32_t kPlacementAlignment = 65536;  // 64 KB
 +
-+inline uint32_t AlignUp(uint32_t value, uint32_t alignment)
++inline uint64_t AlignUp(uint64_t value, uint64_t alignment)
 +{
 +    return (value + alignment - 1) & ~(alignment - 1);
 +}
@@ -978,9 +978,9 @@ To alias at the heap level, we need to know sizes. `AllocSize()` computes an ali
 +}
 +
 +// Aligned allocation size, real drivers add row padding/tiling; we approximate with a round-up.
-+inline uint32_t AllocSize(const ResourceDesc& desc)
++inline uint64_t AllocSize(const ResourceDesc& desc)
 +{
-+    uint32_t raw = desc.width * desc.height * BytesPerPixel(desc.format);
++    uint64_t raw = static_cast<uint64_t>(desc.width) * desc.height * BytesPerPixel(desc.format);
 +    return AlignUp(raw, kPlacementAlignment);
 +}
 {{< /code-diff >}}
@@ -1081,7 +1081,7 @@ For each transient resource, scan existing physical blocks for one that is both 
 +        if (lifetimes[resIdx].firstUse == UINT32_MAX)
 +            continue;  // never used
 +
-+        uint32_t needed = AllocSize(entries[resIdx].desc);
++        uint64_t needed = AllocSize(entries[resIdx].desc);
 +        bool reused = false;
 +
 +        // Scan existing blocks, can we reuse one that's now free?
@@ -1215,11 +1215,11 @@ For each transient resource, scan existing physical blocks for one that is both 
 +        for (auto& [h, isWrite] : unique)
 +        {
 +            ResourceState needed = StateForUsage(passIdx, h, isWrite);
-+            if (entries[h.index].currentState != needed)
++            if (currentStates[h.index] != needed)
 +            {
 +                result[orderIdx].push_back(
-+                    {h.index, entries[h.index].currentState, needed});
-+                entries[h.index].currentState = needed;
++                    {h.index, currentStates[h.index], needed});
++                currentStates[h.index] = needed;
 +            }
 +        }
      }
@@ -1268,7 +1268,7 @@ That wraps v3. Starting from v2's compile/execute split, we added lifetime analy
 
 Here's the full per-frame lifecycle, the same three-phase architecture from [Part I](/posts/frame-graph-theory/), now backed by real code:
 
-<div style="margin:1.2em 0;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;">
+<div class="build-summary-grid" style="margin:1.2em 0;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;">
   <div style="padding:.8em 1em;border-radius:10px;border-top:3px solid var(--ds-info);background:rgba(var(--ds-info-rgb),.04);">
     <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-info-light);">① Declare</div>
     <div style="font-size:.84em;line-height:1.6;opacity:.85;">

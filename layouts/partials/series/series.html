@@ -1,0 +1,5 @@
+{{ if in .Params.series "Frame Graph" }}
+  {{ $series := site.GetPage "/posts/series/frame-graph" }}
+  {{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
+  <p class="site-series-label"><a href="{{ $series.RelPermalink }}">Frame Graph Series</a> <span>Part {{ .Weight }} of {{ len $parts }}</span></p>
+{{ end }}

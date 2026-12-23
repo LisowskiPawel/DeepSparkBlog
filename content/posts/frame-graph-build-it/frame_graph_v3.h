@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // == Resource description (virtual until compile) ==============
@@ -90,24 +91,24 @@ struct ResourceEntry
 {
 	ResourceDesc desc;
 	std::vector<ResourceVersion> versions;
-	ResourceState currentState = ResourceState::Undefined;
+	ResourceState initialState = ResourceState::Undefined;
 	bool imported = false;  // imported resources are not owned by the graph
 };
 
 // == Physical memory block ======================================
 struct PhysicalBlock
 {
-	uint32_t sizeBytes = 0;
+	uint64_t sizeBytes = 0;
 	PassIndex availAfter = 0;  // sorted pass after which this block is free
 };
 
 // == Allocation helpers ========================================
 
 // Minimum placement alignment for aliased heap resources.
-// Real APIs enforce similar constraints (e.g. 64 KB on most GPUs).
-static constexpr uint32_t kPlacementAlignment = 65536;  // 64 KB
+// Illustrative alignment. Real resources require an API allocation-info query.
+static constexpr uint32_t kPlacementAlignment = 65536;  // 64 KiB
 
-inline uint32_t AlignUp(uint32_t value, uint32_t alignment)
+inline uint64_t AlignUp(uint64_t value, uint64_t alignment)
 {
 	return (value + alignment - 1) & ~(alignment - 1);
 }
@@ -132,9 +133,9 @@ inline uint32_t BytesPerPixel(Format fmt)
 // Compute aligned allocation size for a resource.
 // Real drivers add row padding and tiling overhead; we approximate
 // with a simple alignment round-up to demonstrate the principle.
-inline uint32_t AllocSize(const ResourceDesc& desc)
+inline uint64_t AllocSize(const ResourceDesc& desc)
 {
-	uint32_t raw = desc.width * desc.height * BytesPerPixel(desc.format);
+	uint64_t raw = static_cast<uint64_t>(desc.width) * desc.height * BytesPerPixel(desc.format);
 	return AlignUp(raw, kPlacementAlignment);
 }
 
@@ -159,6 +160,7 @@ struct RenderPass
 	std::vector<PassIndex> dependsOn;
 	std::vector<PassIndex> successors;
 	uint32_t inDegree = 0;
+	bool hasSideEffects = false;
 	bool alive = false;
 };
 
@@ -173,9 +175,10 @@ class FrameGraph
 	void Write(PassIndex passIdx, ResourceHandle h);
 	void ReadWrite(PassIndex passIdx, ResourceHandle h);  // UAV access
 
-	template <typename SetupFn, typename ExecFn> void AddPass(const std::string& name, SetupFn&& setup, ExecFn&& exec)
+	template <typename SetupFn, typename ExecFn> void AddPass(const std::string& name, SetupFn&& setup, ExecFn&& exec, bool hasSideEffects = false)
 	{
 		passes.push_back({name, std::forward<SetupFn>(setup), std::forward<ExecFn>(exec)});
+		passes.back().hasSideEffects = hasSideEffects;
 		passes.back().Setup();
 	}
 

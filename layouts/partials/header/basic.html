@@ -1,92 +1,30 @@
-<div class="main-menu flex items-center w-full gap-2 p-1 pl-0">
-  {{ if .Site.Params.Logo }}
-    {{ $logo := resources.Get .Site.Params.Logo }}
-    {{ $icon := resources.Get .Site.Params.SecondaryLogo }}
-    {{ if $logo }}
-      <div>
-        <a href="{{ "" | relLangURL }}" class="flex items-center gap-1">
-          <span class="sr-only">{{ .Site.Title | markdownify }}</span>
-          {{ if $icon }}
-            <img
-              src="{{ $icon.RelPermalink }}"
-              width="{{ div $icon.Width 2 }}"
-              height="{{ div $icon.Height 2 }}"
-              class="header-icon max-h-20 max-w-20 object-scale-down object-left nozoom"
-              alt="">
-          {{ end }}
-          {{ if eq $logo.MediaType.SubType "svg" }}
-            <span class="logo object-scale-down object-left nozoom">
-              {{ $logo.Content | safeHTML }}
-            </span>
-          {{ else }}
-            <img
-              src="{{ $logo.RelPermalink }}"
-              width="{{ div $logo.Width 2 }}"
-              height="{{ div $logo.Height 2 }}"
-              class="logo max-h-20 max-w-20 object-scale-down object-left nozoom"
-              alt="">
-          {{ end }}
-        </a>
-      </div>
+{{ $page := . }}
+<div class="site-nav">
+  <a class="site-brand" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Title }} home">
+    {{ with resources.Get site.Params.secondaryLogo }}
+      {{ $icon := .Resize "64x webp q94" }}
+      <img class="header-icon" src="{{ $icon.RelPermalink }}" width="{{ $icon.Width }}" height="{{ $icon.Height }}" alt="">
     {{ end }}
-  {{ end }}
-  {{ if not .Site.Params.disableTextInHeader | default true }}
-    <a href="{{ "" | relLangURL }}" class="text-base font-medium truncate min-w-0 shrink">
-      {{ .Site.Title | markdownify }}
-    </a>
-  {{ end }}
-  <div class="flex items-center ms-auto">
-    <div class="hidden md:flex">
-      {{ partial "header/components/desktop-menu.html" . }}
-    </div>
-    <div class="flex md:hidden">
-      {{ partial "header/components/mobile-menu.html" . }}
-    </div>
+    <span>{{ site.Title }}</span>
+  </a>
+  <div class="site-nav-actions">
+    <nav class="site-desktop-nav" aria-label="Main navigation">
+      {{ partial "header/site-menu-links.html" $page }}
+    </nav>
+    {{ if site.Params.enableSearch }}
+      <button id="search-button" class="site-icon-button" type="button" aria-label="Search">
+        {{ partial "icon.html" "search" }}
+      </button>
+    {{ end }}
+    <details class="site-mobile-menu">
+      <summary class="site-icon-button">
+        <span class="sr-only">Menu</span>
+        <span class="site-menu-open" aria-hidden="true">{{ partial "icon.html" "bars" }}</span>
+        <span class="site-menu-close" aria-hidden="true">{{ partial "icon.html" "xmark" }}</span>
+      </summary>
+      <nav aria-label="Main navigation">
+        {{ partial "header/site-menu-links.html" $page }}
+      </nav>
+    </details>
   </div>
 </div>
-
-{{ if .Site.Menus.subnavigation }}
-  <div
-    class="main-menu flex pb-3 flex-col items-end justify-between md:justify-start space-x-3 {{ if .Site.Params.Logo }}
-      -mt-[15px]
-    {{ end }}">
-    <div class="hidden md:flex items-center space-x-5">
-      {{ range .Site.Menus.subnavigation }}
-        <a
-          href="{{ .URL }}"
-          {{ if or (strings.HasPrefix .URL "http:" ) (strings.HasPrefix .URL "https:" ) }}
-            target="_blank"
-          {{ end }}
-          class="flex items-center bf-icon-color-hover">
-          {{ if .Pre }}
-            <span {{ if and .Pre .Name }}class="mr-1"{{ end }}>
-              {{ partial "icon.html" .Pre }}
-            </span>
-          {{ end }}
-          <span class="text-xs font-light" title="{{ .Title }}">
-            {{ .Name | markdownify }}
-          </span>
-        </a>
-      {{ end }}
-    </div>
-  </div>
-{{ end }}
-
-{{ if .Site.Params.highlightCurrentMenuArea }}
-  <script>
-    (function () {
-      var mainmenu = document.querySelector(".main-menu");
-      if (!mainmenu) return;
-
-      var path = window.location.pathname;
-      var links = mainmenu.querySelectorAll('a[href="' + path + '"]');
-
-      links.forEach(function (link) {
-        var targets = link.querySelectorAll("span");
-        targets.forEach(function (el) {
-          el.classList.add("active");
-        });
-      });
-    })();
-  </script>
-{{ end }}

@@ -1,10 +1,14 @@
-{{/* SEO: Override <meta name="keywords"> with front-matter keywords when available.
-     The theme default uses .Params.Tags for keywords; this adds the richer
-     keywords list from the front-matter 'keywords' field alongside the tags. */}}
-{{- with .Params.keywords }}
-  <meta name="keywords" content="{{ delimit . ", " }}">
-{{- end }}
-
-{{/* SEO: Upgrade twitter card to large image for richer previews.
-     The theme emits twitter:card=summary; this second tag wins per spec. */}}
-<meta name="twitter:card" content="summary_large_image">
+{{ if .HasShortcode "include-code" }}
+  {{ $runner := resources.Get "js/example-runner.js" | resources.Minify | resources.Fingerprint }}
+  <script defer src="{{ $runner.RelPermalink }}" integrity="{{ $runner.Data.Integrity }}"></script>
+{{ end }}
+{{ if .HasShortcode "about-gallery" }}
+  {{ $styles := resources.Get "css/about.css" | resources.Minify | resources.Fingerprint }}
+  {{ $gallery := resources.Get "js/about-gallery.js" | resources.Minify | resources.Fingerprint }}
+  <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
+  <script defer src="{{ $gallery.RelPermalink }}" integrity="{{ $gallery.Data.Integrity }}"></script>
+{{ end }}
+{{ if .HasShortcode "contact-email" }}
+  {{ $styles := resources.Get "css/contact.css" | resources.Minify | resources.Fingerprint }}
+  <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
+{{ end }}

@@ -3,18 +3,17 @@ title: "Frame Graph: Production Engines"
 date: 2026-02-11
 lastmod: 2026-02-23
 draft: false
-authors: ["Pawel Stolecki"]
-description: "Production renderers run 700+ passes across a thread pool with persistent heap pooling. This article maps the gap between your MVP and UE5 RDG."
+authors: ["Paweł Lisowski"]
+description: "Production renderers manage pass recording, queue synchronization, and transient memory. This article maps the gap between your MVP and UE5 RDG."
 tags: ["rendering", "frame-graph", "gpu", "architecture", "ue5"]
 categories: ["analysis"]
 series: ["Frame Graph"]
+weight: 4
 summary: "UE5 RDG and Frostbite FrameGraph at production scale: parallel command recording, bindless integration, barrier batching, and the upgrade path from MVP."
 listImage: "images/thumbnails/frame-graph-production.svg"
-showTableOfContents: false
+showTableOfContents: true
 keywords: ["UE5 RDG", "Render Dependency Graph", "Frostbite frame graph", "parallel command recording", "bindless rendering", "production rendering"]
 ---
-
-{{< article-nav >}}
 
 <div class="ds-series-nav">
 📖 <strong>Part IV of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <a href="../frame-graph-build-it/">Build It</a> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <em>Production Engines</em>
@@ -22,7 +21,7 @@ keywords: ["UE5 RDG", "Render Dependency Graph", "Frostbite frame graph", "paral
 
 [Part III](/posts/frame-graph-advanced/) showed how the compiler can go further: async compute and split barriers. But our MVP still lives in a vacuum: one thread, one queue, resources that vanish between frames.
 
-Production renderers operate at a different scale entirely. They run **700+ passes**, record commands across a **thread pool**, pool heaps that persist for the lifetime of the application, and integrate graph-managed code alongside rendering paths that exist outside the graph.
+Production renderers operate at a different scale entirely. They run many passes, record commands across a **thread pool**, pool heaps that persist for the lifetime of the application, and integrate graph-managed code alongside rendering paths that exist outside the graph.
 
 This article cracks open **UE5's RDG** and **Frostbite's FrameGraph** to see how they bridge that gap, then maps out the concrete steps from MVP to production.
 

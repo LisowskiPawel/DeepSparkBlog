@@ -1,20 +1,25 @@
 {{ define "main" }}
-  {{ .Scratch.Set "scope" "list" }}
-
-  {{/* Hero */}}
-  {{ if site.Params.list.showHero | default false }}
-    {{ $heroStyle := print "hero/" site.Params.list.heroStyle ".html" }}
-    {{ if templates.Exists ( printf "partials/%s" $heroStyle ) }}
-      {{ partial $heroStyle . }}
-    {{ else }}
-      {{ partial "hero/basic.html" . }}
+  {{ $seriesPages := where .RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
+  {{ $otherPages := complement $seriesPages .RegularPages }}
+  <div class="site-editorial site-archive">
+    <header class="site-section-heading">
+      <h1>{{ .Title }}</h1>
+      <p>{{ .Description }}</p>
+    </header>
+    {{ partial "frame-graph-series.html" (dict "heading" "Frame Graph Series" "showIntro" true) }}
+    {{ with $otherPages }}
+      <section class="site-series" aria-labelledby="other-posts">
+        <div class="site-section-heading"><h2 id="other-posts">More articles</h2></div>
+        <ul class="site-article-list">
+          {{ range .ByDate.Reverse }}
+            <li>
+              <a href="{{ .RelPermalink }}">
+                <div><h3>{{ .Title }}{{ if .Draft }} <small>(draft)</small>{{ end }}</h3><p>{{ .Description }}</p></div>
+              </a>
+            </li>
+          {{ end }}
+        </ul>
+      </section>
     {{ end }}
-  {{ end }}
-
-  {{/* Description/content only: custom curated hierarchy lives in _index.md */}}
-  <section class="mt-0 prose flex max-w-full flex-col dark:prose-invert mb-10">
-    <div class="min-w-0 min-h-0 max-w-full w-full">
-      {{ .Content }}
-    </div>
-  </section>
+  </div>
 {{ end }}

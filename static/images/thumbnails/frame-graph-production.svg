@@ -26,7 +26,7 @@
   <text x="54" y="166" fill="#5ec6ff" font-family="Inter,system-ui,sans-serif" font-size="64" font-weight="900" letter-spacing="1.2">PRODUCTION</text>
   <text x="1538" y="84" text-anchor="end" fill="#d5e0f5" font-family="Inter,system-ui,sans-serif" font-size="24" font-weight="700">Part IV</text>
 
-  <text x="54" y="252" fill="#f7faff" font-family="Inter,system-ui,sans-serif" font-size="44" font-weight="900">700+ PASSES</text>
+  <text x="54" y="252" fill="#f7faff" font-family="Inter,system-ui,sans-serif" font-size="44" font-weight="900">RENDER SCHEDULING</text>
   <text x="54" y="312" fill="#4af0a4" font-family="Inter,system-ui,sans-serif" font-size="44" font-weight="900">THREAD POOL + QUEUES</text>
   <text x="54" y="378" fill="#b2c2de" font-family="Inter,system-ui,sans-serif" font-size="24">UE5 RDG · Frostbite · Production constraints</text>
 
@@ -90,7 +90,7 @@
     </g>
 
     <rect x="1438" y="254" width="88" height="32" rx="8" fill="#35689c" stroke="#82bcff" stroke-width="2"/>
-    <text x="1482" y="276" text-anchor="middle" fill="#eff6ff" font-family="JetBrains Mono,Fira Code,monospace" font-size="19" font-weight="800">700+</text>
+    <text x="1482" y="276" text-anchor="middle" fill="#eff6ff" font-family="JetBrains Mono,Fira Code,monospace" font-size="19" font-weight="800">RDG</text>
   </g>
   </g>
 

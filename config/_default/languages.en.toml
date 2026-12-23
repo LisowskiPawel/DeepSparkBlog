@@ -1,22 +1,16 @@
-disabled = false
-languageCode = "en"
-languageName = "English"
-weight = 1
+locale = "en"
+label = "English"
 title = "Deep Spark"
 
 [params]
-  displayName = "EN"
-  isoCode = "en"
-  rtl = false
   dateFormat = "2 January 2006"
-  # logo = "img/logo.png"
-  # secondaryLogo = "img/secondary-logo.png"
-  description = "Graphics software engineering — real-time rendering notes, GPU experiments, and performance analysis."
-  # copyright = "Copy, _right?_ :thinking_face:"
+  description = "Paweł Lisowski writes about real-time rendering, GPU scheduling, and graphics engineering."
 
 [params.author]
-  name = "Pawel Stolecki"
-  headline = "Rendering Engineer"
+  name = "Paweł Lisowski"
   image = "images/author.jpg"
-  # links moved to /contact/ page
-  links = []
+  email = "lisowskipawel98@gmail.com"
+  links = [
+    { github = "https://github.com/lisowskipawel" },
+    { linkedin = "https://www.linkedin.com/in/lisowskipawel/" },
+  ]

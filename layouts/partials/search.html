@@ -1,0 +1,17 @@
+{{ with site.Home.OutputFormats.Get "JSON" }}
+  <dialog id="search-wrapper" class="site-search" aria-labelledby="search-title" data-index="{{ .RelPermalink }}">
+    <div class="site-search-content">
+      <div class="site-search-header">
+        <label id="search-title" for="search-query">Search Deep Spark</label>
+        <form method="dialog">
+          <button type="submit" class="site-icon-button" aria-label="Close search">
+            {{ partial "icon.html" "xmark" }}
+          </button>
+        </form>
+      </div>
+      <input id="search-query" type="search" placeholder="Frame graphs, barriers, or C++" autocomplete="off" autofocus>
+      <p id="search-status" role="status"></p>
+      <ul id="search-results" class="site-search-results"></ul>
+    </div>
+  </dialog>
+{{ end }}

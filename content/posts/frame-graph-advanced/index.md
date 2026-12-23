@@ -17,9 +17,13 @@ keywords: ["async compute", "split barriers", "GPU queue", "fence minimization",
 
 [Part I](/posts/frame-graph-theory/) covered the core (sorting, culling, barriers, aliasing) and [Part II](/posts/frame-graph-build-it/) built it in C++. The same DAG enables the compiler to go further. It can schedule independent work across GPU queues and split barrier transitions to hide cache-flush latency.
 
+<section class="article-band">
+
 ## Async Compute
 
 Barriers optimize work on a single GPU queue. But modern GPUs expose at least two: a **graphics queue** and a **compute queue**. If two passes have **no dependency path between them** in the DAG, the compiler can schedule them on different queues simultaneously.
+
+<section class="article-subsection">
 
 ### Finding parallelism
 
@@ -29,11 +33,19 @@ The algorithm is called **reachability analysis**: for each pass, the compiler f
 
 {{< interactive-async >}}
 
+</section>
+
+<section class="article-subsection">
+
 ### Minimizing fences
 
 Cross-queue work needs **GPU fences**: one queue signals, the other waits. Queue waits can offset the overlap they enable. The cost depends on the workload and hardware. Dependency analysis can remove redundant synchronization:
 
 Suppose graphics runs A, C, then D, and C and D both read B’s output from the compute queue. Graphics waits for B before C. D follows C on the same queue, so it can use B’s output without a second queue wait.
+
+</section>
+
+<section class="article-subsection">
 
 ### What makes overlap good or bad
 
@@ -41,47 +53,57 @@ Solving fences is the easy part. The compiler handles that. The harder question 
 
 <div class="fg-grid-stagger ds-grid-2col">
   <div class="article-panel" style="overflow:hidden;">
-    <div style="padding:.6em .9em;background:rgba(var(--ds-success-rgb),.05);border-bottom:1px solid var(--site-rule);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-success);">✅ Complementary</div>
+    <div class="ds-card-header ds-card-header--success">Complementary workloads</div>
     <div style="padding:.8em .9em;font-size:.88em;line-height:1.6;">
       Graphics is <strong>ROP/rasterizer-bound</strong> (shadow rasterization, geometry-dense passes) while compute runs <strong>ALU-heavy</strong> shaders (SSAO, volumetrics). Different hardware units stay busy: real parallelism, measurable frame time reduction.
     </div>
   </div>
   <div class="article-panel" style="overflow:hidden;">
-    <div style="padding:.6em .9em;background:rgba(var(--ds-danger-rgb),.05);border-bottom:1px solid var(--site-rule);font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-danger);">✕ Competing</div>
+    <div class="ds-card-header ds-card-header--danger">Competing workloads</div>
     <div style="padding:.8em .9em;font-size:.88em;line-height:1.6;">
       Both passes are <strong>bandwidth-bound</strong> or both <strong>ALU-heavy</strong>: they thrash each other's L2 cache and fight for CU time. The frame gets <em>slower</em> than running them sequentially. Common trap: overlapping two fullscreen post-effects.
     </div>
   </div>
 </div>
 
+</section>
+
+<section class="article-subsection">
+
 ### Should this pass go async?
 
 <div class="decision-flow" role="group" aria-label="Async compute decision diagram">
   <div class="decision-step">
     <div class="article-panel decision-question">Is Compute Shader?</div>
-    <div class="decision-reason">✕ requires raster pipeline</div>
+    <div class="decision-reason">No: requires rasterization</div>
   </div>
   <span class="decision-arrow" aria-hidden="true">→</span>
   <div class="decision-step">
     <div class="article-panel decision-question">Zero Resource Contention with Graphics?</div>
-    <div class="decision-reason">✕ data hazard with graphics</div>
+    <div class="decision-reason">No: data hazard with graphics</div>
   </div>
   <span class="decision-arrow" aria-hidden="true">→</span>
   <div class="decision-step">
     <div class="article-panel decision-question">Has Complementary Resource Usage?</div>
-    <div class="decision-reason">✕ same HW units: no overlap</div>
+    <div class="decision-reason">No: competes for the same hardware</div>
   </div>
   <span class="decision-arrow" aria-hidden="true">→</span>
   <div class="decision-step">
     <div class="article-panel decision-question">Has Enough Work Between Fences?</div>
-    <div class="decision-reason">✕ sync cost exceeds gain</div>
+    <div class="decision-reason">No: sync cost exceeds the gain</div>
   </div>
   <span class="decision-arrow" aria-hidden="true">→</span>
   <div class="decision-step">
-    <div class="article-panel decision-question decision-result">ASYNC COMPUTE ✓</div>
+    <div class="article-panel decision-question decision-result">Async compute</div>
   </div>
 </div>
 <div class="ds-muted" style="font-size:.82em;margin-top:-.2em;text-align:center">Good candidates: SSAO alongside ROP-bound geometry, volumetrics during shadow rasterization, particle sim during UI.</div>
+
+</section>
+
+</section>
+
+<section class="article-band">
 
 ## Split Barriers
 
@@ -113,6 +135,8 @@ With a regular transition barrier, the GPU must finish changing a texture’s st
 
 <div class="ext-ref"><a href="https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/MiniEngine">D3D12 MiniEngine — Microsoft DirectX Samples</a> — demonstrates split barrier patterns with <code>D3D12_RESOURCE_BARRIER_FLAG_BEGIN_ONLY</code> / <code>END_ONLY</code></div>
 
+<section class="article-subsection">
+
 ### How much gap is enough?
 
 <div class="barrier-gap-grid">
@@ -132,11 +156,16 @@ With a regular transition barrier, the GPU must finish changing a texture’s st
     <div class="ds-muted" style="font-size:.78em">More opportunity to overlap the transition</div>
   </div>
   <div class="article-panel" style="padding:.7em .8em;text-align:center;">
-    <div style="font-weight:800;font-size:1.3em;color:var(--ds-indigo);">∞</div>
-    <div style="font-size:.8em;font-weight:600;margin:.25em 0;">cross-queue</div>
+    <div style="font-weight:var(--site-emphasis-weight);font-size:1.02em;color:var(--ds-indigo);">Across queues</div>
     <div class="ds-muted" style="font-size:.78em">Can't split across queues: use an async fence instead</div>
   </div>
 </div>
+
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
 
 ## Putting It All Together
 
@@ -150,6 +179,12 @@ In this deferred-rendering example, each edge represents a resource one pass wri
 
 {{< interactive-full-pipeline >}}
 
+<section class="article-subsection">
+
 ### What's next
 
 Async compute and split barriers are compiler features: they plug into the same DAG we built in Part II. But how do production engines actually ship all of this at scale? [Part IV: Production Engines](../frame-graph-production/) examines UE5's RDG and Frostbite's FrameGraph side by side, covering parallel command recording, legacy migration, and the engineering trade-offs that only matter in larger graphs.
+
+</section>
+
+</section>

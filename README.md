@@ -20,3 +20,5 @@ Build the production site with `hugo --minify --panicOnWarning`. GitHub Pages se
 ## Source
 
 Articles and their downloadable C++ examples live under `content/posts`. The site’s templates and assets live in `layouts` and `assets`. Blowfish is pinned as a Git submodule and retains its upstream license.
+
+See the [editorial style guide](notes/editorial-style.md) for typography, icons, and color. Run `python scripts/check-editorial-style.py` before publishing.

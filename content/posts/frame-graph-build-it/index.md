@@ -70,7 +70,7 @@ keywords: ["frame graph C++", "render graph implementation", "topological sort",
       <div class="ds-mvp-card__title ds-mvp-card__title--success">
         <span>Lifetimes & Aliasing</span>
         <span class="ds-badge ds-badge--success ds-badge--loc">~500 LOC</span>
-        <span class="ds-badge ds-badge--solid-success" style="font-size:.62em;font-weight:800;">★ FULL MVP</span>
+        <span class="ds-badge ds-badge--success">Full MVP</span>
       </div>
       <div class="ds-mvp-card__desc">Compile precomputes everything (sort, cull, lifetimes, aliasing, barriers) into a compiled plan.</div>
       <div class="ds-mvp-card__tags">
@@ -83,6 +83,8 @@ keywords: ["frame graph C++", "render graph implementation", "topological sort",
     </div>
   </a>
 </div>
+
+<section class="article-band section-surface section-surface--example">
 
 ## Architecture & API Decisions
 
@@ -209,6 +211,8 @@ style Lifetime stroke:#16a34a,stroke-width:1px
 style PhysicalBlock stroke:#16a34a,stroke-width:1px
 {{< /mermaid >}}
 
+<section class="article-subsection">
+
 ### Design choices
 
 The three-phase model from [Part I](../frame-graph-theory/) forces eight API decisions. Every choice is driven by the same question: *what does the graph compiler need, and what's the cheapest way to give it?*
@@ -227,21 +231,21 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
 <tbody>
 <tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-info-light);">DECLARE: how passes and resources enter the graph</td></tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">①</td>
+  <td style="padding:.5em .6em;font-weight:700;">1</td>
   <td style="padding:.5em .6em;">How does setup talk to execute?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Lambda captures</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Zero boilerplate: handles live in scope, both lambdas capture them directly.</td>
   <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Type-erased pass data: <code>AddPass&lt;PassData&gt;(setup, exec)</code>. Decouples setup/execute across TUs.</td>
 </tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">②</td>
+  <td style="padding:.5em .6em;font-weight:700;">2</td>
   <td style="padding:.5em .6em;">Where do DAG edges come from?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Explicit <code>fg.Read/Write(pass, h)</code></strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Every edge is an explicit call, easy to grep and debug.</td>
   <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Scoped builder: <code>builder.Read/Write(h)</code> auto-binds to the current pass. Prevents mis-wiring at scale.</td>
 </tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">③</td>
+  <td style="padding:.5em .6em;font-weight:700;">3</td>
   <td style="padding:.5em .6em;">What is a resource handle?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Plain <code>uint32_t</code> index</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">One integer, trivially copyable. No templates, no overhead.</td>
@@ -249,28 +253,28 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
 </tr>
 <tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-code-light);">COMPILE: what the graph analyser decides</td></tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">④</td>
+  <td style="padding:.5em .6em;font-weight:700;">4</td>
   <td style="padding:.5em .6em;">Is compile explicit?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Yes: <code>Compile()→Execute(plan)</code></strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Returned plan struct lets you log, validate, and visualise the DAG. Invaluable while learning.</td>
   <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Implicit: <code>Execute()</code> compiles internally. Simpler call site, less ceremony.</td>
 </tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">⑤</td>
+  <td style="padding:.5em .6em;font-weight:700;">5</td>
   <td style="padding:.5em .6em;">How does culling find the root?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Last sorted pass</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Zero config, Present is naturally last in topo order. Breaks with multiple output roots; add a <code>NeverCull</code> flag when you need them.</td>
   <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Write-to-imported heuristic + <code>NeverCull</code> flags. Supports multiple output roots.</td>
 </tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">⑥</td>
+  <td style="padding:.5em .6em;font-weight:700;">6</td>
   <td style="padding:.5em .6em;">Queue model?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Single graphics queue</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Keeps barrier logic to plain resource state transitions. No cross-queue barriers. Multi-queue is a compiler feature layered on top; clean upgrade path.</td>
   <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Multi-queue + async compute. 10–30% GPU uplift but needs fences & cross-queue barriers. <a href="../frame-graph-advanced/">Part III</a>.</td>
 </tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">⑦</td>
+  <td style="padding:.5em .6em;font-weight:700;">7</td>
   <td style="padding:.5em .6em;">Rebuild frequency?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Full rebuild every frame</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">You need a significantly more complex frame before this becomes visibly heavy. For an MVP, full rebuild is fine.</td>
@@ -278,7 +282,7 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
 </tr>
 <tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-success);">EXECUTE: how the compiled plan becomes GPU commands</td></tr>
 <tr>
-  <td style="padding:.5em .6em;font-weight:700;">⑧</td>
+  <td style="padding:.5em .6em;font-weight:700;">8</td>
   <td style="padding:.5em .6em;">Recording strategy?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Single command list</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Sequential walk: trivial to implement and debug. CPU cost is noise at ~25 passes. Swap to parallel deferred command lists when pass count exceeds ~60.</td>
@@ -288,13 +292,19 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
 </table>
 </div>
 
+</section>
 
+<section class="article-subsection">
 
 ### The Target API
 
 With those choices made, here's where we're headed: the complete API.
 
 {{< include-code file="api_demo.cpp" lang="cpp" open="true" >}}
+
+</section>
+
+<section class="article-subsection">
 
 ### v1: The Scaffold
 
@@ -416,14 +426,20 @@ Compiles and runs: the execute lambdas are stubs, but the scaffolding is real. E
 
 <div class="ds-grid-2col" style="gap:.8em;margin:1em 0;">
   <div class="ds-callout ds-callout--success" style="font-size:.9em;line-height:1.5;">
-    <strong style="color:var(--ds-success);">✓ What it proves</strong><br>
+    <strong>What it proves</strong><br>
     The lambda-based pass declaration pattern works. You can already compose passes without manual barrier calls (even though barriers are no-ops here).
   </div>
   <div class="ds-callout ds-callout--danger" style="font-size:.9em;line-height:1.5;">
-    <strong style="color:var(--ds-danger);">✗ What it lacks</strong><br>
+    <strong>What it lacks</strong><br>
     Executes passes in declaration order, creates every resource upfront. Correct but wasteful. Version 2 adds the graph.
   </div>
 </div>
+
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
 
 ## MVP v2: Dependencies & Barriers
 
@@ -459,6 +475,7 @@ Four steps in strict order, each one's output feeding the next:
   </a>
 </div>
 
+<section class="article-subsection">
 <span id="v2-versioning"></span>
 
 ### Resource versioning: the data structure
@@ -594,8 +611,9 @@ From v1, the core change is in resource tracking. The `ResourceDesc` array becom
 
 Every `Write()` adds a WAW edge from the previous writer (if any) plus WAR edges from every reader of the current version (so they finish before the overwrite), then bumps the version. Every `Read()` finds the current version's writer and records a RAW edge. Together they capture all three data hazards: read-after-write, write-after-read, and write-after-write. Those edges feed the next three steps.
 
----
+</section>
 
+<section class="article-subsection">
 <span id="v2-toposort"></span>
 
 ### Topological sort (Kahn's algorithm)
@@ -664,8 +682,9 @@ With the adjacency list built, `TopoSort()` implements Kahn's zero-in-degree que
 +}
 {{< /code-diff >}}
 
----
+</section>
 
+<section class="article-subsection">
 <span id="v2-culling"></span>
 
 ### Pass culling
@@ -697,8 +716,9 @@ void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
 }
 ```
 
----
+</section>
 
+<section class="article-subsection">
 <span id="v2-barriers"></span>
 
 ### Barrier insertion
@@ -881,6 +901,10 @@ With the required state known, `recordTransition` compares it to the resource's 
 
 All four pieces (versioning, sorting, culling, barriers) compose into `Compile()`. Each step feeds the next: versioning creates edges, edges feed the sort, the sort enables culling, and the surviving sorted passes get precomputed barriers. `Execute()` is pure playback.
 
+</section>
+
+<section class="article-subsection">
+
 ### Full v2 source
 
 <div class="ds-muted" style="margin:.6em 0;font-size:.84em;line-height:1.5">
@@ -892,6 +916,12 @@ All four pieces (versioning, sorting, culling, barriers) compose into `Compile()
 {{< include-code file="example_v2.cpp" lang="cpp" compile="true" deps="frame_graph_v2.h,frame_graph_v2.cpp" compact="true" >}}
 
 That's three of the four intro promises delivered (automatic ordering, barrier insertion, and dead-pass culling), plus a clean compile/execute split that v3 will extend. The only piece missing: resources still live for the entire frame. Version 3 fixes that with lifetime analysis and memory aliasing.
+
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
 
 ## MVP v3: Lifetimes & Aliasing
 
@@ -1238,11 +1268,17 @@ The aliasing barrier and alignment rules are the same ones covered in [Part I](/
 
 That wraps v3. Starting from v2's compile/execute split, we added lifetime analysis, a greedy free-list allocator, and aliasing-aware barrier insertion, the same architecture Frostbite described at GDC 2017, and the same approach UE5 uses today for every transient `FRDGTexture` created through `FRDGBuilder::CreateTexture`. The graph now owns the full lifecycle: declare virtual resources → analyze dependencies → pack physical memory → precompute every barrier → execute as pure playback.
 
+<section class="article-subsection">
+
 ### Full v3 source
 
 {{< include-code file="frame_graph_v3.h" lang="cpp" compact="true" >}}
 {{< include-code file="frame_graph_v3.cpp" lang="cpp" compact="true" >}}
 {{< include-code file="example_v3.cpp" lang="cpp" compile="true" deps="frame_graph_v3.h,frame_graph_v3.cpp" compact="true" >}}
+
+</section>
+
+<section class="article-subsection">
 
 ### What the MVP delivers
 
@@ -1250,7 +1286,7 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
 
 <div class="build-summary-grid" style="margin:1.2em 0;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;">
   <div class="article-panel" style="padding:.8em 1em;">
-    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-info-light);">① Declare</div>
+    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-info-light);">1. Declare</div>
     <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       Each <code>AddPass</code> runs its setup lambda:<br>
       • declare reads &amp; writes<br>
@@ -1262,7 +1298,7 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
     </div>
   </div>
   <div class="article-panel" style="padding:.8em 1em;">
-    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-code-light);">② Compile</div>
+    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-code-light);">2. Compile</div>
     <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       All automatic, all linear-time:<br>
       • <strong>sort</strong>: topo order (Kahn's)<br>
@@ -1276,7 +1312,7 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
     </div>
   </div>
   <div class="article-panel" style="padding:.8em 1em;">
-    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-success);">③ Execute</div>
+    <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-success);">3. Execute</div>
     <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       Pure playback, no analysis:<br>
       • <strong>submit precomputed barriers</strong><br>
@@ -1291,6 +1327,10 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
 
 ~350 lines of C++17. No external dependencies, no allocator library, no render backend, just the algorithmic core that production engines build on. Every concept from [Part I](/posts/frame-graph-theory/) (virtual resources, dependency edges, topological ordering, dead-pass culling, barrier inference, lifetime analysis, and VRAM aliasing) now exists as running, compilable code.
 
+</section>
+
+<section class="article-subsection">
+
 ### What's next
 
 The MVP runs everything on a single queue, issues barriers as immediate full-pipeline stalls, and uses the simplest possible allocation strategy. Production engines push past all three constraints:
@@ -1301,3 +1341,7 @@ The MVP runs everything on a single queue, issues barriers as immediate full-pip
 Both features plug directly into the `CompiledPlan` architecture: async compute adds a queue assignment per pass, and split barriers replace single `Barrier` entries with begin/end pairs. The graph's structure doesn't change, only the execution strategy does.
 
 [Part III: Beyond MVP](../frame-graph-advanced/) walks through both upgrades with code diffs against the v3 base we just built.
+
+</section>
+
+</section>

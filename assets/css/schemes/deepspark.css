@@ -14,6 +14,10 @@
   --site-accent-hover: var(--ds-highlight);
   --site-accent-ink: #21160e;
   --site-hero-seam: #0c0d13;
+  --site-chapter-bg: color-mix(in oklab, var(--site-bg), var(--site-surface) 70%);
+  --site-topic-bg: color-mix(in oklab, var(--site-bg), var(--site-base) 66%);
+  --site-detail-bg: color-mix(in oklab, var(--site-bg), var(--site-surface) 52%);
+  --site-subsection-lift: 32%;
   --site-section-seam:
     linear-gradient(90deg, transparent 12%, rgba(var(--ds-accent-rgb), .25) 50%, transparent 88%) top / 100% 1px no-repeat,
     radial-gradient(ellipse 62% 36% at 50% 0%, rgba(var(--ds-accent-rgb), .075), transparent 100%);
@@ -41,42 +45,41 @@
   --ds-soft:             var(--ds-light);
   --ds-soft-rgb:         var(--ds-light-rgb);
 
-  /* ── Semantic status tokens ─────────────────────────────────── */
-  --ds-success:       #22c55e;
-  --ds-success-dark:  #16a34a;
-  --ds-success-rgb:   34, 197, 94;
-  --ds-success-light: #4ade80;       /* dark-mode text            */
-  --ds-danger:        #ef4444;
-  --ds-danger-dark:   #dc2626;
-  --ds-danger-rgb:    239, 68, 68;
-  --ds-warn:          #f59e0b;
-  --ds-warn-dark:     #d97706;
-  --ds-warn-rgb:      245, 158, 11;
-  --ds-warn-light:    #fbbf24;       /* dark-mode text            */
+  /* Muted diagram and status colors. RGB variants also drive translucent fills. */
+  --ds-success-rgb: 111, 190, 131;
+  --ds-danger-rgb:  229, 131, 132;
+  --ds-warn-rgb:    223, 170, 82;
+  --ds-info-rgb:    126, 171, 226;
+  --ds-code-rgb:    176, 156, 227;
+  --ds-pink-rgb:    216, 140, 179;
+  --ds-indigo-rgb:  161, 161, 228;
+  --ds-teal-rgb:    125, 193, 184;
+  --ds-slate-rgb:   100, 116, 139;
 
-  /* ── Informational / code accent tokens ──────────────────────── */
-  --ds-info:          #3b82f6;
-  --ds-info-dark:     #2563eb;
-  --ds-info-rgb:      59, 130, 246;
-  --ds-info-light:    #60a5fa;       /* dark-mode text            */
-  --ds-code:          #8b5cf6;
-  --ds-code-dark:     #7c3aed;
-  --ds-code-rgb:      139, 92, 246;
-  --ds-code-light:    #a78bfa;       /* dark-mode text            */
+  --ds-success: rgb(var(--ds-success-rgb));
+  --ds-danger:  rgb(var(--ds-danger-rgb));
+  --ds-warn:    rgb(var(--ds-warn-rgb));
+  --ds-info:    rgb(var(--ds-info-rgb));
+  --ds-code:    rgb(var(--ds-code-rgb));
+  --ds-pink:    rgb(var(--ds-pink-rgb));
+  --ds-indigo:  rgb(var(--ds-indigo-rgb));
+  --ds-teal:    rgb(var(--ds-teal-rgb));
+  --ds-slate:   rgb(var(--ds-slate-rgb));
 
-  /* ── Misc semantic tag colours ───────────────────────────────── */
-  --ds-pink:          #ec4899;
-  --ds-pink-rgb:      236, 72, 153;
-  --ds-pink-light:    #f472b6;
-  --ds-indigo:        #6366f1;
-  --ds-indigo-rgb:    99, 102, 241;
-  --ds-indigo-light:  #818cf8;
-  --ds-teal:          #14b8a6;
-  --ds-teal-rgb:      20, 184, 166;
-  --ds-teal-light:    #2dd4bf;
-  --ds-slate:         #475569;
-  --ds-slate-rgb:     100, 116, 139;
-  --ds-slate-light:   #94a3b8;
+  --ds-success-light: color-mix(in oklab, var(--ds-success), var(--site-ink) 20%);
+  --ds-warn-light:    color-mix(in oklab, var(--ds-warn), var(--site-ink) 20%);
+  --ds-info-light:    color-mix(in oklab, var(--ds-info), var(--site-ink) 20%);
+  --ds-code-light:    color-mix(in oklab, var(--ds-code), var(--site-ink) 20%);
+  --ds-pink-light:    color-mix(in oklab, var(--ds-pink), var(--site-ink) 20%);
+  --ds-indigo-light:  color-mix(in oklab, var(--ds-indigo), var(--site-ink) 20%);
+  --ds-teal-light:    color-mix(in oklab, var(--ds-teal), var(--site-ink) 20%);
+  --ds-slate-light:   color-mix(in oklab, var(--ds-slate), var(--site-ink) 45%);
+
+  --ds-success-dark: color-mix(in oklab, var(--ds-success), var(--site-base) 28%);
+  --ds-danger-dark:  color-mix(in oklab, var(--ds-danger), var(--site-base) 28%);
+  --ds-warn-dark:    color-mix(in oklab, var(--ds-warn), var(--site-base) 28%);
+  --ds-info-dark:    color-mix(in oklab, var(--ds-info), var(--site-base) 28%);
+  --ds-code-dark:    color-mix(in oklab, var(--ds-code), var(--site-base) 28%);
 
   /* ── Flow / charging animation tokens ────────────────────────── */
   /*    Pill-shaped dashes animated along edges; one source of truth */

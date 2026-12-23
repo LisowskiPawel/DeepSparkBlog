@@ -35,6 +35,8 @@ A frame graph starts with what each pass reads and writes. The compiler uses tho
 </dl>
 
 
+<section class="article-band">
+
 ## The Problem
 
 <div class="fg-reveal" style="position:relative;margin:1.4em 0;">
@@ -92,6 +94,10 @@ A frame graph starts with what each pass reads and writes. The compiler uses tho
 </div>
 
 The pattern is always the same: manual resource management works at small scale and fails at compound scale. Not because engineers are sloppy. Because *no human tracks 25 lifetimes and 47 transitions in their head at once*. You need a system that sees the whole frame at once.
+
+</section>
+
+<section class="article-band">
 
 ## The Core Idea
 
@@ -175,21 +181,21 @@ Every frame follows a three-phase lifecycle:
 <!-- 3-step lifecycle, vertical cards with descriptions, clickable -->
 <div style="margin:1.5em 0 2em;display:grid;grid-template-columns:1fr;gap:.6em;max-width:620px;">
   <a class="article-panel article-phase-link" href="#the-declare-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
-    <span style="font-size:1.6em;font-weight:800;color:var(--ds-info-light);text-align:center;">①</span>
+    <span style="font-size:1.6em;font-weight:800;color:var(--ds-info-light);text-align:center;">1</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-info-light);letter-spacing:.03em;">DECLARE</div>
       <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Build the graph: passes, resources, edges. No GPU work yet.</div>
     </div>
   </a>
   <a class="article-panel article-phase-link" href="#the-compile-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
-    <span style="font-size:1.6em;font-weight:800;color:var(--ds-code-light);text-align:center;">②</span>
+    <span style="font-size:1.6em;font-weight:800;color:var(--ds-code-light);text-align:center;">2</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-code-light);letter-spacing:.03em;">COMPILE</div>
       <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Analyze the graph: sort, cull, alias memory, compute barriers.</div>
     </div>
   </a>
   <a class="article-panel article-phase-link" href="#the-execute-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
-    <span style="font-size:1.6em;font-weight:800;color:var(--ds-success);text-align:center;">③</span>
+    <span style="font-size:1.6em;font-weight:800;color:var(--ds-success);text-align:center;">3</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-success);letter-spacing:.03em;">EXECUTE</div>
       <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Walk the plan and record GPU commands. No decisions left.</div>
@@ -197,9 +203,15 @@ Every frame follows a three-phase lifecycle:
   </a>
 </div>
 
+</section>
+
+<section class="article-band section-surface section-surface--example">
+
 ## The Declare Step
 
 The declare step is pure CPU work: you're building a **description** of what this frame needs, not executing it. The key principle: separate *what to do* from *doing it*, because the compiler needs to see everything before it can optimize anything.
+
+<section class="article-subsection">
 
 ### Registering a pass
 
@@ -208,13 +220,13 @@ A pass is a logical unit of GPU work. It might contain a single compute dispatch
 <div class="article-panel" style="margin:1em 0 1.2em;overflow:hidden;">
 
   <div style="display:grid;grid-template-columns:2.2em 1fr;gap:0 .8em;padding:.75em 1em;">
-    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">①</div>
+    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">1</div>
     <div><span style="font-weight:700;color:var(--ds-info);font-size:.88em;letter-spacing:.02em;">SETUP CALLBACK</span></div>
     <div class="ds-muted" style="font-size:.84em;line-height:1.55">Runs <strong>now</strong>, on the CPU. Declares which resources the pass will touch and how (read, write, render target, UAV, etc.). This is where graph edges come from.</div>
   </div>
 
   <div style="border-top:1px solid var(--site-rule);display:grid;grid-template-columns:2.2em 1fr;gap:0 .8em;padding:.75em 1em;">
-    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">②</div>
+    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">2</div>
     <div><span style="font-weight:700;color:var(--ds-info);font-size:.88em;letter-spacing:.02em;">EXECUTE CALLBACK</span></div>
     <div class="ds-muted" style="font-size:.84em;line-height:1.55">Stored for <strong>later</strong>. Records actual GPU commands (draw calls, dispatches, copies) into a command list. Only invoked during the execute phase, potentially on a worker thread.</div>
   </div>
@@ -222,6 +234,10 @@ A pass is a logical unit of GPU work. It might contain a single compute dispatch
 </div>
 
 The setup callback is where everything that matters for the compiler happens: read, write, and create declarations build the edges and resource descriptors that drive sorting, barriers, and aliasing. The execute callback is opaque to the compiler. It just gets invoked at the right time with the right resources bound.
+
+</section>
+
+<section class="article-subsection">
 
 ### Virtual resources
 
@@ -241,7 +257,7 @@ Virtual resources fall into two categories:
 
 <div class="fg-grid-stagger ds-grid-2col">
   <div class="ds-card ds-card--info">
-    <div class="ds-card-header ds-card-header--info">🔀 Transient</div>
+    <div class="ds-card-header ds-card-header--info">Transient</div>
     <div class="ds-card-body">
       <strong>Lifetime:</strong> single frame, created and destroyed within the graph<br>
       <strong>Declared as:</strong> descriptor (size, format, usage flags)<br>
@@ -251,7 +267,7 @@ Virtual resources fall into two categories:
     </div>
   </div>
   <div class="ds-card ds-card--code">
-    <div class="ds-card-header ds-card-header--code">📌 Imported (external)</div>
+    <div class="ds-card-header ds-card-header--code">Imported (external)</div>
     <div class="ds-card-body">
       <strong>Lifetime:</strong> spans multiple frames, owned by an external system<br>
       <strong>Declared as:</strong> existing GPU handle registered into the graph<br>
@@ -261,6 +277,10 @@ Virtual resources fall into two categories:
     </div>
   </div>
 </div>
+
+</section>
+
+<section class="article-subsection">
 
 ### Reads, writes, and edges
 
@@ -315,6 +335,12 @@ The mechanism behind these edges is **versioning**: every time a pass writes a r
 
 These versioned edges are the raw material the compiler works with. Every step that follows (sorting, culling, barrier insertion) operates on this edge set.
 
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
+
 ## The Compile Step
 
 Once every pass has declared its resources and dependencies, the compiler takes over. It receives the raw DAG (passes, virtual resources, read/write edges) and transforms it into a concrete execution plan: a sorted pass order, aliased memory layout, and a complete barrier schedule. This entire analysis happens on the CPU, over plain integers and small arrays.
@@ -322,25 +348,25 @@ Once every pass has declared its resources and dependencies, the compiler takes 
 <div class="article-panel" style="margin:1.2em 0;overflow:hidden;">
   <!-- INPUT -->
   <div style="padding:.7em 1.1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);display:flex;align-items:center;gap:.8em;">
-    <span style="font-weight:800;font-size:.85em;color:var(--ds-code-light);text-transform:uppercase;letter-spacing:.04em;">📥 In</span>
+    <strong class="compile-diagram-label">Input</strong>
     <span class="ds-muted" style="font-size:.88em">declared passes + virtual resources + read/write edges</span>
   </div>
   <!-- PIPELINE -->
-  <div style="padding:.8em 1.3em;background:rgba(var(--ds-code-rgb),.03);">
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:.35em 1em;align-items:center;font-size:.88em;">
-      <span style="font-weight:700;color:var(--ds-code-light);">①</span><span><strong>Sort</strong> passes into dependency order</span>
-      <span style="font-weight:700;color:var(--ds-code);">②</span><span><strong>Cull</strong> passes whose outputs are never read</span>
-      <span style="font-weight:700;color:var(--ds-code);">③</span><span><strong>Scan lifetimes</strong>: record each transient resource's first and last use</span>
-      <span style="font-weight:700;color:var(--ds-code);">④</span><span><strong>Alias</strong>: assign non-overlapping resources to shared memory slots</span>
-      <span style="font-weight:700;color:var(--ds-code-light);">⑤</span><span><strong>Compute barriers</strong>: insert transitions at every resource state change</span>
-    </div>
-  </div>
+  <ol class="compile-diagram-steps">
+    <li><strong>Sort</strong> passes into dependency order</li>
+    <li><strong>Cull</strong> passes whose outputs are never read</li>
+    <li><strong>Scan lifetimes</strong>: record each transient resource's first and last use</li>
+    <li><strong>Alias</strong>: assign non-overlapping resources to shared memory slots</li>
+    <li><strong>Compute barriers</strong>: insert transitions at every resource state change</li>
+  </ol>
   <!-- OUTPUT -->
   <div style="padding:.7em 1.1em;background:rgba(var(--ds-success-rgb),.06);border-top:1px solid var(--site-rule);display:flex;align-items:center;gap:.8em;">
-    <span style="font-weight:800;font-size:.85em;color:var(--ds-success);text-transform:uppercase;letter-spacing:.04em;">📤 Out</span>
+    <strong class="compile-diagram-label">Output</strong>
     <span class="ds-muted" style="font-size:.88em">ordered passes · aliased memory · barrier list · physical bindings</span>
   </div>
 </div>
+
+<section class="article-subsection">
 
 ### Sorting
 
@@ -359,6 +385,10 @@ One common topological sort is **Kahn's algorithm**. Think of it like a to-do li
 
 **Fewer state switches.** When several passes are ready, the compiler can schedule passes that share GPU state together. That can reduce costly state changes while preserving dependency order.
 
+</section>
+
+<section class="article-subsection">
+
 ### Culling
 
 Once the sort gives us a valid execution order, the compiler can ask a powerful question: **does every pass actually contribute to the final image?**
@@ -375,6 +405,10 @@ This is the same idea as dead-code elimination in a regular compiler: if a funct
 The algorithm is simple: start from every output the frame needs (typically just the final composite), walk backward along edges, and flag each pass you visit as "alive." Anything not flagged is dead. Skip it entirely.
 
 {{< interactive-dag >}}
+
+</section>
+
+<section class="article-subsection">
 
 ### Allocation and aliasing
 
@@ -402,19 +436,29 @@ The allocator works in two passes: first, walk the sorted pass list and record e
 
 <p class="ext-ref">Deep dive: D3D12 — <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-aliasing-and-data-inheritance#aliasing">Memory Aliasing and Data Inheritance, “Aliasing”</a> · D3D12 — <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_aliasing_barrier">D3D12_RESOURCE_ALIASING_BARRIER</a> · Vulkan — <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkMemoryBarrier.html">VkMemoryBarrier</a> / <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkImageMemoryBarrier.html">VkImageMemoryBarrier</a></p>
 
+</section>
+
+<section class="article-subsection">
+
 ### Barriers
 
 A GPU resource can't be a render target and a shader input at the same time. The hardware needs to flush caches, change memory layout, and switch access modes between those uses. That transition is a **barrier**. Miss one and you get rendering corruption or a GPU crash. Add an unnecessary one and the GPU stalls waiting for nothing.
 
 Barriers follow the same rule as everything else in a frame graph: **compile analyzes and decides, execute submits and runs.** The compile stage is static analysis, the execute stage is command playback.
 
-During compile, the compiler walks every pass in topological order and builds a per-resource usage timeline: which passes touch which resource, and in what state (color attachment, shader read, transfer destination, etc.). For each resource it tracks the current state, starting at *Undefined*. Whenever a pass needs the resource in a different state, the compiler records a transition (say, *ColorAttachment → ShaderRead* when GBuffer's output becomes Lighting's input) and updates the tracked state. No GPU work happens. This is purely analysis over the declared reads and writes.
+During compile, the compiler walks every pass in topological order and builds a per-resource usage timeline: which passes touch which resource, and in what state (color attachment, shader read, transfer destination, etc.). For each resource it tracks the current state, starting at `Undefined`. Whenever a pass needs the resource in a different state, the compiler records a transition (say, `ColorAttachment` → `ShaderRead` when GBuffer's output becomes Lighting's input) and updates the tracked state. No GPU work happens. This is purely analysis over the declared reads and writes.
 
 A concrete example: suppose GBuffer writes Albedo as a color attachment, then Lighting and PostProcess both read it as a shader resource. The compiler emits one barrier after GBuffer (`ColorAttachment → ShaderRead`) and nothing between Lighting and PostProcess, since consecutive reads in the same state don't need a transition. A production compiler goes further: it merges multiple transitions into a single barrier call per pass, removes redundant transitions, and eliminates barriers for resources that are about to be aliased anyway.
 
 {{< interactive-barriers >}}
 
 The result is a compiled plan where each pass carries a list of pre-barriers alongside its execute callback. At execution time the loop is trivial: for each pass, submit its precomputed barriers (`vkCmdPipelineBarrier` / `ResourceBarrier`), begin the render pass, call the execute callback, end the render pass. No graph walking, no state comparison, no decisions. The GPU receives exactly what was precomputed.
+
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
 
 ## The Execute Step
 
@@ -437,6 +481,8 @@ This is deliberate. The entire point of the declare/compile split is to front-lo
 
 Each execute lambda sees a fully resolved environment: barriers already computed and stored in the plan, memory already allocated, resources ready to bind. The lambda just records draw calls, dispatches, and copies. All the intelligence lives in the compile step.
 
+<section class="article-subsection">
+
 ### Parallel command recording
 
 The compiled plan doesn't just decide *what* runs. It reveals *what can run at the same time*. Because each lambda only touches its own declared resources and all barriers are precomputed, the engine knows exactly which passes are independent and can record them on separate CPU threads simultaneously.
@@ -445,20 +491,30 @@ The compiled plan doesn't just decide *what* runs. It reveals *what can run at t
   <div style="padding:.55em 1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);font-weight:700;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-code-light);">Parallel recording: conceptual flow</div>
   <div style="padding:.8em 1em;font-size:.88em;line-height:1.7;">
     <div style="display:grid;grid-template-columns:auto 1fr;gap:.35em .9em;align-items:start;">
-      <span style="font-weight:700;color:var(--ds-code-light);">①</span><span>The compiled plan identifies <strong>groups</strong> of passes with no dependencies between them (they appear at the same depth in the sorted order).</span>
-      <span style="font-weight:700;color:var(--ds-code);">②</span><span>Each independent pass is dispatched to a <strong>worker thread</strong>, which records GPU commands into its own secondary command buffer (Vulkan) or command list (D3D12).</span>
-      <span style="font-weight:700;color:var(--ds-code);">③</span><span>Once all threads finish, the engine <strong>merges</strong> the recorded buffers into the primary command buffer in the correct order and submits to the GPU.</span>
+      <span style="font-weight:700;color:var(--ds-code-light);">1</span><span>The compiled plan identifies <strong>groups</strong> of passes with no dependencies between them (they appear at the same depth in the sorted order).</span>
+      <span style="font-weight:700;color:var(--ds-code);">2</span><span>Each independent pass is dispatched to a <strong>worker thread</strong>, which records GPU commands into its own secondary command buffer (Vulkan) or command list (D3D12).</span>
+      <span style="font-weight:700;color:var(--ds-code);">3</span><span>Once all threads finish, the engine <strong>merges</strong> the recorded buffers into the primary command buffer in the correct order and submits to the GPU.</span>
     </div>
   </div>
 </div>
 
 The scalability gain comes from the DAG itself: passes at the same depth in the topological order have no edges between them, so recording them in parallel requires no additional synchronization. The more independent passes a frame has, the more CPU cores stay busy, and modern frames have plenty of independence (shadow cascades, GBuffer, SSAO, and bloom often share a depth level).
 
+</section>
+
+<section class="article-subsection">
+
 ### Cleanup and reset
 
 After every pass has been recorded, cleanup of the graph's own transient state is trivial. The single-frame lifetime rule applies to graph-owned temporaries, so the system just resets the transient memory pool in one shot (every GBuffer, scratch texture, and temporary buffer vanishes together). Imported resources like the swapchain, TAA history, or shadow atlas aren't reset or destroyed. The graph still tracks their reads, writes, dependencies, and barriers while compiling the frame; they simply remain owned by external systems and persist across frames. The graph object itself clears its pass list and resource table, leaving it empty and ready for the next frame's declare phase to start fresh. This reset-and-rebuild cycle is what lets engines add or remove passes freely without any teardown logic.
 
 <p class="ext-ref">Deep dive: UE5 RDG — <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine#transient-resources">“Transient Resources”</a> · UE5 RDG — <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine#external-resources">“External Resources”</a></p>
+
+</section>
+
+</section>
+
+<section class="article-band">
 
 ## Rebuild Strategies
 
@@ -467,7 +523,7 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
 <div class="fg-grid-stagger" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.2em 0;">
   <div class="article-panel" style="overflow:hidden;">
     <div style="padding:.5em .8em;background:rgba(var(--ds-success-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid var(--site-rule);">
-      🔄 Dynamic
+      Dynamic
     </div>
     <div style="padding:.7em .8em;font-size:.88em;line-height:1.6;">
       Rebuild every frame.<br>
@@ -487,7 +543,7 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
   </div>
   <div class="article-panel" style="overflow:hidden;">
     <div style="padding:.5em .8em;background:rgba(var(--ds-slate-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid var(--site-rule);">
-      🔒 Static
+      Static
     </div>
     <div style="padding:.7em .8em;font-size:.88em;line-height:1.6;">
       Compile once at init, replay forever.<br>
@@ -506,11 +562,15 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
 
 **Static** compiles once at init and replays the same plan forever. It's rarely useful because the whole point of a frame graph is flexibility: feature toggles, dynamic quality scaling, debug overlays. A locked pipeline can't adapt.
 
+</section>
+
+<section class="article-band">
+
 ## The Payoff
 
 <div class="fg-compare ds-grid-2col article-panel" style="gap:0;overflow:hidden;">
-  <div class="ds-card-header ds-card-header--danger">❌ Without Graph</div>
-  <div class="ds-card-header ds-card-header--success">✅ With Graph</div>
+  <div class="ds-card-header">Without a graph</div>
+  <div class="ds-card-header ds-card-header--info">With a graph</div>
 
   <div style="padding:.55em .8em;font-size:.88em;">
     <strong>Memory aliasing</strong><br><span class="ds-muted">Opt-in, fragile, rarely done</span>
@@ -574,6 +634,12 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
   </div>
 </div>
 
+<section class="article-subsection">
+
 ### What's next
 
 That's the full theory (sorting, culling, barriers, aliasing), everything a frame graph compiler does. [Part II: Build It](../frame-graph-build-it/) turns every concept from this article into running C++, three iterations from blank file to a working `FrameGraph` class with automatic barriers and memory aliasing.
+
+</section>
+
+</section>

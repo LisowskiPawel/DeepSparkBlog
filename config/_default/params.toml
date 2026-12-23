@@ -31,7 +31,6 @@ defaultSocialImage = "images/FrameGraphSeries.png"
   showWordCount = false
   showTableOfContents = true
   showHeadingAnchors = true
-  sharingLinks = ["linkedin", "twitter", "reddit"]
 
 [list]
   showBreadcrumbs = true

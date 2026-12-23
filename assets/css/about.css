@@ -1,11 +1,11 @@
-.about-page {
-  --about-section-gap: clamp(2.6rem, 5vw, 4.25rem);
-  padding-bottom: var(--site-page-space);
-}
-
 .about-page .about-band {
   max-width: var(--site-content-width);
-  margin: var(--about-section-gap) auto 0;
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 3vw, 2.65rem);
+}
+
+.about-page .about-band + .about-band.section-surface--subsection {
+  padding-top: clamp(.85rem, 2vw, 1.6rem);
 }
 
 .about-band h2 {
@@ -23,7 +23,7 @@
   align-items: center;
   max-width: var(--site-content-width);
   margin: 0 auto;
-  padding-top: var(--site-page-space);
+  padding-block: var(--site-page-space) clamp(2.25rem, 4vw, 3.5rem);
   line-height: var(--site-reading-leading);
 }
 .about-hero-text { min-width: 0; }

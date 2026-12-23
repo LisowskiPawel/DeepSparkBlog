@@ -21,9 +21,13 @@ Production renderers operate at a different scale entirely. They run many passes
 
 This article compares **UE5’s RDG** and **Frostbite’s FrameGraph**, then maps out what changes between the prototype and a production renderer.
 
+<section class="article-band section-surface section-surface--example">
+
 ## Declare: Pass & Resource Registration
 
 Every engine starts the same way: passes declare what they read and write, resources are requested by description, and the graph accumulates edges. The differences are in *how* that declaration happens.
+
+<section class="article-subsection">
 
 ### UE5 RDG
 
@@ -69,9 +73,17 @@ Each `AddPass` takes a parameter struct + execute lambda. The struct *is* the se
   </div>
 </div>
 
+</section>
+
+<section class="article-subsection">
+
 ### Frostbite
 
 Frostbite's GDC 2017 talk described a similar split: a setup lambda declares reads and writes, and an execute lambda records GPU commands. The exact current implementation isn't public.
+
+</section>
+
+<section class="article-subsection">
 
 ### What's different from our MVP
 
@@ -84,6 +96,12 @@ Frostbite's GDC 2017 talk described a similar split: a setup lambda declares rea
   <tr><td><strong>Rebuild</strong></td><td>Full rebuild every frame</td><td>UE5: hybrid (cached topology, invalidated on change or explicit engine events). Others: dynamic rebuild.</td></tr>
 </table>
 </div>
+
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
 
 ## Compile: The Graph Compiler at Scale
 
@@ -117,9 +135,15 @@ This is where production engines diverge most from our MVP. The compile phase ru
 
 Every step below is a compile-time operation. No GPU work, no command recording. The compiler sees the full DAG and makes optimal decisions the pass author never has to think about.
 
+<section class="article-subsection">
+
 ### Pass culling
 
 Same algorithm as our MVP (backward reachability from the output), but at larger scale. UE5 uses refcount-based culling and skips allocation entirely for culled passes (saves transient allocator work). Culled passes never execute, never allocate resources, never emit barriers. They vanish as if they were never declared.
+
+</section>
+
+<section class="article-subsection">
 
 ### Memory aliasing
 
@@ -131,11 +155,15 @@ Both engines use the same core algorithm from [Part II](/posts/frame-graph-build
   <tr><td><strong>Placed resources</strong></td><td>Transient allocator (<code>r.RDG.TransientAllocator</code>) binds into <code>ID3D12Heap</code> offsets</td><td>Heap sub-allocation</td></tr>
   <tr><td><strong>Size bucketing</strong></td><td>Power-of-two in transient allocator</td><td>Custom bin sizes</td></tr>
   <tr><td><strong>Cross-frame pooling</strong></td><td>Persistent pool, peak-N-frames sizing</td><td>Heaps persisted across frames, reallocated only when peak demand grew, using the same high-water-mark strategy most engines use</td></tr>
-  <tr><td><strong>Imported aliasing</strong></td><td><span style="color:var(--ds-danger)">❌</span> transient only</td><td>Described as supported for resources whose lifetimes are fully known within the frame</td></tr>
+  <tr><td><strong>Imported aliasing</strong></td><td>Transient resources only</td><td>Described as supported for resources whose lifetimes are fully known within the frame</td></tr>
 </table>
 </div>
 
 Our MVP allocates fresh each frame. Production engines **pool across frames**: once a heap is allocated, it persists and gets reused. UE5's transient allocator (controlled via `r.RDG.TransientAllocator`) tracks peak usage over several frames and only grows the pool when needed. Frostbite described the same pattern at GDC 2017: heaps survive across frames, the allocator remembers the high-water mark, and unused blocks are released only after several frames of lower demand, avoiding the alloc/free churn that would otherwise dominate the CPU cost of transient resources. This amortizes allocation cost to near zero in steady state.
+
+</section>
+
+<section class="article-subsection">
 
 ### Async compute scheduling
 
@@ -148,6 +176,10 @@ Async compute lets the GPU overlap independent work on separate hardware queues:
 
 **Hardware reality:** NVIDIA uses separate async engines. AMD exposes more independent CUs. Some GPUs just time-slice, so always profile to confirm real overlap. Vulkan requires explicit queue family ownership transfer. D3D12 uses `ID3D12Fence`. Both are expensive. Only use them if the overlap wins exceed the transfer cost.
 
+</section>
+
+<section class="article-subsection">
+
 ### Barrier batching & split barriers
 
 Our MVP inserts one barrier at a time. Production engines batch multiple transitions into a single API call and split barriers across pass gaps for better GPU pipelining.
@@ -156,15 +188,27 @@ UE5 batches multiple resource transitions into a single API call rather than iss
 
 Diminishing returns on desktop. Modern drivers hide barrier latency internally. Biggest wins on expensive layout transitions (depth to shader-read) and console GPUs with more exposed pipeline control. Add last, and only if profiling shows barrier stalls.
 
+</section>
+
+</section>
+
+<section class="article-band section-surface section-surface--example">
+
 ## Execute: Recording & Submission
 
 After the compiler finishes, every decision has been made: pass order, memory layout, barrier placement, physical resource bindings. The execute phase just walks the plan and records GPU commands. No allocation happens here. That's all done during compile, which makes execute safe to parallelize and the compiled plan cacheable across frames. Here's where production engines scale beyond our MVP.
+
+<section class="article-subsection">
 
 ### Parallel command recording
 
 Our MVP records on a single thread. Production engines split the sorted pass list into groups and record each group on a separate thread using secondary command buffers (Vulkan) or command lists (D3D12), then merge at submit.
 
 UE5 creates parallel `FRHICommandList` instances (one per pass group) and joins them before queue submission. This is where the bulk of CPU frame time goes in a graph-based renderer, so parallelizing it matters.
+
+</section>
+
+<section class="article-subsection">
 
 ### Bindless & the frame graph
 
@@ -182,6 +226,10 @@ Traditional bound descriptors require the executor to know each pass's binding l
 
 Bindless doesn't change the DAG or the compile phase: sorting, culling, aliasing, and barriers work identically. What it simplifies is the *execution* side: the executor becomes a thin loop that sets a few root constants and dispatches, because every resource is already visible in the global heap. The cost is that you lose API-level validation. A missed `read()` declaration won't trigger a binding error, it'll silently access stale data.
 
+</section>
+
+<section class="article-subsection">
+
 ### The RDG–legacy boundary (UE5)
 
 The biggest practical consideration with RDG is the seam between RDG-managed passes and legacy `FRHICommandList` code. At this boundary:
@@ -192,9 +240,17 @@ The biggest practical consideration with RDG is the seam between RDG-managed pas
 
 This boundary is shrinking every release as Epic migrates more passes to RDG, but in practice you'll still hit it when integrating third-party plugins or older rendering features.
 
+</section>
+
+<section class="article-subsection">
+
 ### Debug & visualization
 
 <p><strong>RDG Insights.</strong> Enable via the Unreal editor to visualize the full pass graph, resource lifetimes, and barrier placement. Use <code>r.RDG.Debug</code> CVars for validation: <code>r.RDG.Debug.FlushGPU</code> serializes execution for debugging, <code>r.RDG.Debug.ExtendResourceLifetimes</code> disables aliasing to isolate corruption bugs. The frame is data. Export it, diff it, analyze offline.</p>
+
+</section>
+
+<section class="article-subsection">
 
 ### Navigating UE5 RDG
 
@@ -217,6 +273,10 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
   </div>
 </div>
 
+</section>
+
+<section class="article-subsection">
+
 ### UE5 RDG: current state & roadmap
 
 <div class="diagram-limits">
@@ -226,6 +286,12 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
   <div class="dl-item"><span class="dl-x">▸</span> <strong>Transient-only aliasing</strong>: Imported resources are not aliased, even when lifetime is fully known within the frame, a deliberate simplification that may evolve</div>
   <div class="dl-item"><span class="dl-x">▸</span> <strong>Async compute is opt-in</strong>: Manual ERDGPassFlags::AsyncCompute tagging. The compiler handles fence insertion but doesn't discover async opportunities automatically</div>
 </div>
+
+</section>
+
+</section>
+
+<section class="article-band">
 
 ## Closing
 
@@ -237,6 +303,10 @@ You can now open `FRDGBuilder` in UE5 and *read* it, not reverse-engineer it. Yo
 
 The point isn't that every project needs a render graph. The point is that if you understand how they work, you'll make a better decision about whether *yours* does.
 
+</section>
+
+<section class="article-band section-surface section-surface--reference">
+
 ## Resources
 
 - **[Rendergraphs & High Level Rendering: Wijiler (YouTube)](https://www.youtube.com/watch?v=FBYg64QKjFo)**: 15-minute visual intro to render graphs and modern graphics APIs.
@@ -247,3 +317,5 @@ The point isn't that every project needs a render graph. The point is that if yo
 - **[Understanding Vulkan Synchronization: Khronos Blog](https://www.khronos.org/blog/understanding-vulkan-synchronization)**: Pipeline barriers, events, semaphores, fences, and timeline semaphores.
 - **[Using Resource Barriers: Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12)**: D3D12 transition, aliasing, UAV, and split barriers reference.
 - **[RenderPipelineShaders: GitHub (AMD)](https://github.com/GPUOpen-LibrariesAndSDKs/RenderPipelineShaders)**: Open-source render graph framework with automatic barriers and transient aliasing.
+
+</section>

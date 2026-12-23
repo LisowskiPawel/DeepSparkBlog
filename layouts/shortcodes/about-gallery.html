@@ -1,6 +1,6 @@
 {{ $portfolio := hugo.Data.about }}
 <div class="about-page">
-  <header class="about-hero">
+  <header class="about-hero section-surface section-surface--chapter">
     <div class="about-hero-text">
       <h1>About me</h1>
       <p>I'm {{ site.Params.author.name }}, a rendering engineer focused on real-time graphics and performance-critical systems. I build rendering systems that scale on modern hardware within tight frame budgets.</p>
@@ -31,7 +31,7 @@
     </div>
   </section>
 
-  <section class="about-band" aria-labelledby="rendering-work">
+  <section class="about-band section-surface section-surface--subsection" aria-labelledby="rendering-work">
     <div class="about-band-inner">
       <h2 id="rendering-work">Contribution Examples</h2>
       <div class="portfolio-grid">
@@ -62,7 +62,7 @@
     </div>
   </section>
 
-  <section class="about-band" aria-labelledby="about-talks">
+  <section class="about-band section-surface section-surface--reference" aria-labelledby="about-talks">
     <div class="about-band-inner">
       <h2 id="about-talks">Talks &amp; presentations</h2>
       <div class="talks-grid">

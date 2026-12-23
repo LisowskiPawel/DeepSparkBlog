@@ -2,7 +2,7 @@
   {{ $seriesPages := where .RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
   {{ $otherPages := complement $seriesPages .RegularPages }}
   <div class="site-editorial site-archive">
-    <header class="site-section-heading{{ if eq .Path "/posts" }} site-archive-intro{{ end }}">
+    <header class="site-section-heading site-archive-intro section-surface section-surface--chapter">
       <h1 id="archive-title">{{ .Title }}</h1>
       <p>{{ .Description }}</p>
     </header>

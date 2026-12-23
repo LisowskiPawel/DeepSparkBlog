@@ -50,7 +50,6 @@ html {
 .ds-badge--info    { background: rgba(var(--ds-info-rgb), .1);    color: var(--ds-info-light); }
 .ds-badge--code    { background: rgba(var(--ds-code-rgb), .1);    color: var(--ds-code-light); }
 .ds-badge--success { background: rgba(var(--ds-success-rgb), .1); color: var(--ds-success); }
-.ds-badge--solid-success { background: var(--ds-success); color: var(--site-base); }
 
 .ds-badge--loc {
   font-size: .65em;
@@ -203,9 +202,13 @@ body:has(.site-header) {
 #single_header {
   max-width: 96rem !important;
   padding-block: clamp(1.35rem, 3.5vw, 2.8rem) .65rem;
-  border-bottom: 1px solid var(--site-rule);
   margin-bottom: 1rem;
 }
+#single_header:has(+ section .site-series-label) {
+  margin-top: 0;
+  padding-top: clamp(2rem, 4vw, 3.8rem);
+}
+
 #single_header h1 {
   font-size: var(--site-title-size);
   font-weight: var(--site-title-weight);
@@ -228,21 +231,21 @@ body:has(.site-header) {
   --tw-prose-headings: var(--site-ink);
 }
 
-.article-content > :is(p, ul, ol, blockquote) {
+:is(.article-content, .article-band, .article-subsection) > :is(p, ul, ol, blockquote) {
   max-inline-size: var(--site-reading-measure);
 }
 
-.article-content > :is(p, ul, ol) {
+:is(.article-content, .article-band, .article-subsection) > :is(p, ul, ol) {
   font-size: var(--site-reading-size);
   line-height: var(--site-reading-leading);
 }
 
-.article-content > p,
-.article-content > :is(ul, ol) > li {
+:is(.article-content, .article-band, .article-subsection) > p,
+:is(.article-content, .article-band, .article-subsection) > :is(ul, ol) > li {
   text-wrap: pretty;
 }
 
-.article-content > :is(h2, h3, h4) {
+:is(.article-content, .article-band, .article-subsection) > :is(h2, h3, h4) {
   max-inline-size: var(--site-reading-measure);
   text-wrap: balance;
 }
@@ -252,34 +255,16 @@ section.prose > div.max-w-prose {
   max-width: none !important;
 }
 
-/* Use comparable perceptual lightness across article status colors.
-   The darker diagram strokes and translucent fills remain separate. */
 .article-content {
-  --ds-success:       #6fbe83;
-  --ds-success-dark:  color-mix(in srgb, #16a34a 65%, #777);
-  --ds-success-light: color-mix(in oklab, var(--ds-success), var(--site-ink) 20%);
-  --ds-danger:        #e58384;
-  --ds-danger-dark:   color-mix(in srgb, #dc2626 65%, #777);
-  --ds-warn:          #dfaa52;
-  --ds-warn-dark:     color-mix(in srgb, #d97706 65%, #777);
-  --ds-warn-light:    color-mix(in oklab, var(--ds-warn), var(--site-ink) 20%);
-  --ds-info:          #7eabe2;
-  --ds-info-dark:     color-mix(in srgb, #2563eb 65%, #777);
-  --ds-info-light:    color-mix(in oklab, var(--ds-info), var(--site-ink) 20%);
-  --ds-code:          #b09ce3;
-  --ds-code-dark:     color-mix(in srgb, #7c3aed 65%, #777);
-  --ds-code-light:    color-mix(in oklab, var(--ds-code), var(--site-ink) 20%);
-  --ds-indigo:        #a1a1e4;
-  --ds-indigo-light:  color-mix(in oklab, var(--ds-indigo), var(--site-ink) 20%);
-  --ds-pink:          #d88cb3;
-  --ds-teal:          #57bea5;
+  --tw-prose-code: color-mix(in oklab, var(--site-accent), var(--site-copy) 30%);
+}
 
-  /* Mute the bright gold inline-code colour (secondary-400) */
-  --tw-prose-code: color-mix(in srgb, rgba(255,215,120,1) 55%, #999);
+:is(.article-content, .article-band, .article-subsection) > :is(p, ul, ol, dl, blockquote) strong {
+  font-weight: var(--site-emphasis-weight);
 }
 
 /* ── Heading hierarchy (UE-docs inspired: clean, generous) ── */
-.article-content > h2 {
+:is(.article-content, .article-band, .article-subsection) > h2 {
   position: relative;
   font-size: var(--site-section-size);
   font-weight: var(--site-section-weight);
@@ -291,17 +276,53 @@ section.prose > div.max-w-prose {
 .article-content > h2:first-of-type {
   margin-top: 2em;
 }
-/* No bottom accent underline — UE docs uses clean separators above only */
-.article-content h2::after {
-  display: none;
+.article-band {
+  --subsection-parent-bg: var(--section-bg, var(--site-bg));
+  --article-band-space: clamp(1.75rem, 4vw, 3.2rem);
+  display: flow-root;
+  padding-block: var(--article-band-space);
 }
-.article-content > h3 {
+
+.section-surface,
+.article-subsection:nth-child(odd of .article-subsection),
+#single_header:has(+ section .site-series-label) {
+  border-image: linear-gradient(var(--section-bg), var(--section-bg)) 0 fill / 0 / 0 100vmax;
+}
+
+.section-surface--chapter,
+#single_header:has(+ section .site-series-label) { --section-bg: var(--site-chapter-bg); }
+.section-surface--example { --section-bg: var(--site-topic-bg); }
+.section-surface--reference { --section-bg: var(--site-detail-bg); }
+
+.article-band:not(.section-surface) + .article-band:not(.section-surface),
+.article-band.section-surface--example + .article-band.section-surface--example {
+  padding-top: clamp(.85rem, 2vw, 1.6rem);
+}
+
+.article-band > h2 { margin-top: 0; }
+.article-band:has(> .article-subsection:last-child) { padding-bottom: 0; }
+:is(.article-band, .article-subsection) > :last-child { margin-bottom: 0; }
+
+.article-subsection {
+  display: flow-root;
+  padding-block: clamp(1.1rem, 2.8vw, 2rem);
+}
+
+.article-subsection:last-child { padding-bottom: var(--article-band-space); }
+
+.section-surface--subsection,
+.article-subsection:nth-child(odd of .article-subsection) {
+  --section-bg: color-mix(in oklab, var(--subsection-parent-bg, var(--site-bg)), var(--site-surface) var(--site-subsection-lift));
+}
+
+.article-subsection > h3 {
   font-size: var(--site-item-size);
   font-weight: var(--site-section-weight);
-  margin-block: clamp(1.75rem, 3.6vw, 2.65rem) .55em;
+  margin-block: 0 .55em;
   line-height: 1.3;
 }
-.article-content > h4 {
+
+:is(.article-content, .article-band, .article-subsection) > h4 {
   margin-block: 1.55em .5em;
   line-height: 1.35;
 }
@@ -591,43 +612,19 @@ section.prose > div.max-w-prose {
   border-radius: var(--site-radius);
   font-size: .92em;
   line-height: 1.7;
-  position: relative;
-  padding-inline-start: 3em;
+  background: color-mix(in oklab, var(--site-bg), var(--callout-tone, var(--site-muted)) 10%);
   overflow-wrap: anywhere;
-}
-/* Icon column — pseudo-element with SVG */
-.ds-callout::before {
-  position: absolute;
-  inset: 1.15em auto auto 1em;
-  flex-shrink: 0;
-  display: block;
-  margin-top: .15em;
-  line-height: 1;
 }
 .ds-callout--compact {
   margin-top: .5em;
   padding-block: .4em;
   font-size: .88em;
-  font-style: italic;
 }
-.ds-callout--compact::before { inset-block-start: .45em; }
-/* Icon-only (no text labels) — matches UE docs pattern */
-.ds-callout--info::before {
-  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2358a6ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
-}
-.ds-callout--success::before {
-  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%234ec9b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpolyline points='22 4 12 14.01 9 11.01'/%3E%3C/svg%3E");
-}
-.ds-callout--warn::before {
-  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23e5c07b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cline x1='12' y1='9' x2='12' y2='13'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
-}
-.ds-callout--danger::before {
-  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23f44747' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
-}
-.ds-callout--info    { background: rgba(var(--ds-info-rgb), .06); }
-.ds-callout--success { background: rgba(var(--ds-success-rgb), .06); }
-.ds-callout--warn    { background: rgba(var(--ds-warn-rgb), .06); }
-.ds-callout--danger  { background: rgba(var(--ds-danger-rgb), .06); }
+.ds-callout--info    { --callout-tone: var(--ds-info); }
+.ds-callout--success { --callout-tone: var(--ds-success); }
+.ds-callout--warn    { --callout-tone: var(--ds-warn); }
+.ds-callout--danger  { --callout-tone: var(--ds-danger); }
+
 /* Callout paragraph spacing */
 .ds-callout p {
   margin: 0 0 .5em 0;
@@ -653,12 +650,8 @@ section.prose > div.max-w-prose {
   line-height: 1.75;
 }
 
-/* ── Article footer: sharing links area ──────────────────────── */
-.article-content + div .sharing-links,
-article:not(:has(.about-page, .contact-hero)) > footer.pt-8 {
-  border-top: 1px solid rgba(255, 255, 255, .06);
-  padding-top: 1.5em;
-}
+/* Collapse the theme footer when it has no pagination or comments. */
+article > footer.pt-8:not(:has(*)) { display: none; }
 
 /* ── Figure captions ─────────────────────────────────────────── */
 .article-content figure {

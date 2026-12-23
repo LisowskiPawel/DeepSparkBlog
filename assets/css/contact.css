@@ -59,7 +59,7 @@ article:has(.contact-hero) > section > div {
 
 .contact-email-card:hover {
   color: var(--site-accent);
-  background: color-mix(in srgb, var(--site-surface), var(--site-accent) 7%);
+  background-color: var(--site-surface-active);
 }
 
 .contact-email-card-icon {

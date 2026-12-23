@@ -1,9 +1,11 @@
 /* Deep Spark site surfaces, brand and diagram colors */
 
 :root {
+  /* Cool, low-chroma surfaces gain lightness as they rise above the page. */
   --site-bg: rgb(var(--color-neutral-800));
   --site-base: rgb(var(--color-neutral-900));
   --site-surface: rgb(var(--color-neutral-700));
+  --site-surface-active: color-mix(in oklab, var(--site-surface), var(--site-ink) 6%);
   --site-ink: rgb(var(--color-neutral));
   --site-copy: rgb(var(--color-neutral-200));
   --site-muted: rgb(var(--color-neutral-300));
@@ -99,7 +101,7 @@
   --color-neutral-400: 141, 134, 139;
   --color-neutral-500: 103, 97, 103;
   --color-neutral-600: 68, 63, 68;
-  --color-neutral-700: 28, 30, 39;
+  --color-neutral-700: 30, 32, 41;
   --color-neutral-800: 19, 20, 27;
   --color-neutral-900: 11, 12, 17;
 

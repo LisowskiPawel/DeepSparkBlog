@@ -229,7 +229,7 @@ html.dark { color-scheme: dark; }
 }
 
 .site-search-results a:is(:hover, :focus-visible) {
-  background: var(--site-bg);
+  background-color: var(--site-surface-active);
 }
 
 .site-search-results a span {
@@ -336,7 +336,7 @@ html.dark { color-scheme: dark; }
 }
 
 .ds-posts-series-link:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--site-surface), var(--site-ink) 5%);
+  background-color: var(--site-surface-active);
 }
 
 .ds-posts-series-link:is(:hover, :focus-visible) h3 {

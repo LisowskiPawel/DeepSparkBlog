@@ -265,28 +265,27 @@ section.prose > div.max-w-prose {
   max-width: none !important;
 }
 
-/* ── Article-scoped softer semantic palette ──────────────────
-   Reduce saturation inside articles so colour supports — not
-   dominates — the content.  Mixes each token ~35 % toward gray. */
+/* Use comparable perceptual lightness across article status colors.
+   The darker diagram strokes and translucent fills remain separate. */
 .article-content {
-  --ds-success:       color-mix(in srgb, #22c55e 65%, #888);
+  --ds-success:       #6fbe83;
   --ds-success-dark:  color-mix(in srgb, #16a34a 65%, #777);
-  --ds-success-light: color-mix(in srgb, #4ade80 65%, #999);
-  --ds-danger:        #e18086;
+  --ds-success-light: color-mix(in oklab, var(--ds-success), var(--site-ink) 20%);
+  --ds-danger:        #e58384;
   --ds-danger-dark:   color-mix(in srgb, #dc2626 65%, #777);
-  --ds-warn:          color-mix(in srgb, #f59e0b 65%, #888);
+  --ds-warn:          #dfaa52;
   --ds-warn-dark:     color-mix(in srgb, #d97706 65%, #777);
-  --ds-warn-light:    color-mix(in srgb, #fbbf24 65%, #999);
-  --ds-info:          #85a9e3;
+  --ds-warn-light:    color-mix(in oklab, var(--ds-warn), var(--site-ink) 20%);
+  --ds-info:          #7eabe2;
   --ds-info-dark:     color-mix(in srgb, #2563eb 65%, #777);
-  --ds-info-light:    color-mix(in srgb, #60a5fa 65%, #999);
-  --ds-code:          color-mix(in srgb, #8b5cf6 65%, #888);
+  --ds-info-light:    color-mix(in oklab, var(--ds-info), var(--site-ink) 20%);
+  --ds-code:          #b09ce3;
   --ds-code-dark:     color-mix(in srgb, #7c3aed 65%, #777);
-  --ds-code-light:    color-mix(in srgb, #a78bfa 65%, #999);
-  --ds-indigo:        #a09ae7;
-  --ds-indigo-light:  color-mix(in srgb, #818cf8 65%, #999);
-  --ds-pink:          color-mix(in srgb, #ec4899 65%, #888);
-  --ds-teal:          color-mix(in srgb, #14b8a6 65%, #888);
+  --ds-code-light:    color-mix(in oklab, var(--ds-code), var(--site-ink) 20%);
+  --ds-indigo:        #a1a1e4;
+  --ds-indigo-light:  color-mix(in oklab, var(--ds-indigo), var(--site-ink) 20%);
+  --ds-pink:          #d88cb3;
+  --ds-teal:          #57bea5;
 
   /* Mute the bright gold inline-code colour (secondary-400) */
   --tw-prose-code: color-mix(in srgb, rgba(255,215,120,1) 55%, #999);
@@ -1486,8 +1485,8 @@ html.dark {
   padding-inline: var(--site-gutter);
   scroll-margin-top: var(--site-header-height);
   background:
-    linear-gradient(90deg, transparent 12%, rgb(236 181 122 / .25) 50%, transparent 88%) top / 100% 1px no-repeat,
-    radial-gradient(ellipse 62% 36% at 50% 0%, rgb(236 181 122 / .075), transparent 100%),
+    linear-gradient(90deg, transparent 12%, rgba(var(--ds-accent-rgb), .25) 50%, transparent 88%) top / 100% 1px no-repeat,
+    radial-gradient(ellipse 62% 36% at 50% 0%, rgba(var(--ds-accent-rgb), .075), transparent 100%),
     linear-gradient(180deg, var(--site-hero-seam), #151822 54%, var(--site-bg));
 }
 
@@ -1612,7 +1611,7 @@ html.dark {
   background: color-mix(in srgb, var(--site-surface), var(--footer-base) 18%);
   transition: background-color var(--site-transition), color var(--site-transition);
 }
-.ft-social-icon:hover { background-color: var(--site-surface); }
+.ft-social-icon:hover { background-color: var(--site-surface-active); }
 
 .ft-icon {
   display: inline-flex;

@@ -26,9 +26,8 @@
 :is(.dark,.scheme-congo) #async-svg{border-color:var(--color-neutral-700)}
 .async-stats{font-family:ui-monospace,monospace;font-size:.82em;margin-top:.5em;display:flex;gap:1em;flex-wrap:wrap}
 .async-stat{padding:.3em .6em;border-radius:.25em;font-weight:600}
-.async-stat.good{background:var(--ds-success);color:#fff}
-.async-stat.neutral{background:var(--color-neutral-200,#e5e5e5);color:var(--color-neutral-700)}
-:is(.dark,.scheme-congo) .async-stat.neutral{background:var(--color-neutral-700);color:var(--color-neutral-300)}
+.async-stat.good{background:color-mix(in oklab,var(--site-bg),var(--ds-success) 14%);color:var(--ds-success)}
+.async-stat.neutral{background:var(--site-bg);color:var(--site-copy)}
 .async-legend{display:flex;gap:1em;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.75em;margin-top:.5em}
 .async-legend-item{display:flex;align-items:center;gap:.3em}
 .async-legend-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}

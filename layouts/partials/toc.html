@@ -6,3 +6,5 @@
   <summary>On this page</summary>
   {{ $contents }}
 </details>
+{{ $toc := resources.Get "js/article-toc.js" | resources.Minify | resources.Fingerprint }}
+<script type="module" src="{{ $toc.RelPermalink }}" integrity="{{ $toc.Data.Integrity }}"></script>

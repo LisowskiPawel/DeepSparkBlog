@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Frame Graph: Theory"
 date: 2026-02-09
 lastmod: 2026-02-23
@@ -100,8 +100,11 @@ The pattern is always the same: manual resource management works at small scale 
 A frame graph models an entire frame as a **directed acyclic graph (DAG)**. Each node is a render pass. Each edge carries a resource: a texture, a buffer, or an attachment, from the pass that writes it to every pass that reads it. Here's what an example deferred-rendering frame looks like:
 
 <!-- DAG flow diagram -->
-<div style="margin:1.6em 0 .5em;text-align:center;">
-<svg viewBox="0 0 1050 210" width="100%" style="max-width:1050px;display:block;margin:0 auto;font-family:inherit;" xmlns="http://www.w3.org/2000/svg">
+<figure class="article-dependencies">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Deferred rendering dependencies">
+<svg viewBox="0 0 992 218" role="img" aria-labelledby="frame-dependency-title frame-dependency-description" xmlns="http://www.w3.org/2000/svg">
+  <title id="frame-dependency-title">Deferred rendering dependencies</title>
+  <desc id="frame-dependency-description">The depth prepass feeds Shadows, the GBuffer, SSAO and Lighting. The GBuffer feeds SSAO and Lighting. Shadow maps and ambient occlusion feed Lighting. HDR lighting goes through post-processing and is presented as LDR.</desc>
   <defs>
     <linearGradient id="grB" x2="0" y2="1">
       <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-info) 34%)"/>
@@ -119,61 +122,49 @@ A frame graph models an entire frame as a **directed acyclic graph (DAG)**. Each
       <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-danger) 34%)"/>
       <stop offset="1" stop-color="color-mix(in oklab, var(--site-surface), var(--ds-danger) 18%)"/>
     </linearGradient>
-    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--site-muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
   </defs>
   <!-- base edges -->
-  <path d="M115,100 L155,100 L155,42 L195,42" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
-  <path d="M115,120 L155,120 L155,160 L200,160" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
-  <path d="M115,110 Q250,80 380,155" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M115,90 C280,0 440,0 548,88" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M300,160 L380,160" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M320,42 L520,42 L520,96 L548,96" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
-  <path d="M462,160 L548,118" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M300,176 C370,205 480,205 548,125" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M650,106 L720,106" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <path d="M830,106 L910,106" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
-  <!-- flow particles (CSS animated, classes from custom.css flow system) -->
-  <path class="flow flow-lg flow-d1" d="M115,100 L155,100 L155,42 L195,42"/>
-  <path class="flow flow-lg flow-d2" d="M115,120 L155,120 L155,160 L200,160"/>
-  <path class="flow flow-lg flow-d9" d="M115,110 Q250,80 380,155"/>
-  <path class="flow flow-lg flow-d10" d="M115,90 C280,0 440,0 548,88"/>
-  <path class="flow flow-lg flow-d3" d="M300,160 L380,160"/>
-  <path class="flow flow-lg flow-d4" d="M320,42 L520,42 L520,96 L548,96"/>
-  <path class="flow flow-lg flow-d5" d="M462,160 L548,118"/>
-  <path class="flow flow-lg flow-d6" d="M300,176 C370,205 480,205 548,125"/>
-  <path class="flow flow-lg flow-d7" d="M650,106 L720,106"/>
-  <path class="flow flow-lg flow-d8" d="M830,106 L910,106"/>
+  <path d="M115,100 L155,100 L155,52 L195,52" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M115,120 L155,120 L155,160 L200,160" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M115,110 Q250,80 380,155" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M62,86 V23 H571 V80" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M300,160 L380,160" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M320,52 L520,52 L520,96 L548,96" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M462,160 L548,118" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M300,176 C370,205 480,205 548,125" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M650,106 L720,106" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M830,106 L910,106" fill="none" stroke="var(--site-muted)" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)"/>
   <!-- nodes -->
   <rect x="10" y="86" width="105" height="44" rx="6" fill="url(#grB)"/>
-  <text x="62" y="113" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Z-Prepass</text>
-  <rect x="195" y="20" width="125" height="44" rx="6" fill="url(#grB)"/>
-  <text x="257" y="47" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Shadows</text>
+  <text x="62" y="113" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">Z-Prepass</text>
+  <rect x="195" y="30" width="125" height="44" rx="6" fill="url(#grB)"/>
+  <text x="257" y="57" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">Shadows</text>
   <rect x="200" y="138" width="100" height="44" rx="6" fill="url(#grB)"/>
-  <text x="250" y="165" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">GBuffer</text>
+  <text x="250" y="165" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">GBuffer</text>
   <rect x="380" y="138" width="82" height="44" rx="6" fill="url(#grO)"/>
-  <text x="421" y="165" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">SSAO</text>
+  <text x="421" y="165" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">SSAO</text>
   <rect x="548" y="82" width="102" height="50" rx="6" fill="url(#grO)"/>
-  <text x="599" y="112" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Lighting</text>
+  <text x="599" y="112" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">Lighting</text>
   <rect x="720" y="84" width="110" height="44" rx="6" fill="url(#grG)"/>
-  <text x="775" y="111" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">PostProcess</text>
+  <text x="775" y="111" text-anchor="middle" fill="var(--site-ink)" font-weight="700" font-size="15">PostProcess</text>
   <rect x="910" y="86" width="70" height="40" rx="6" fill="url(#grR)"/>
-  <text x="945" y="111" text-anchor="middle" fill="#fff" font-weight="600" font-size="11" letter-spacing=".3">Present</text>
+  <text x="945" y="111" text-anchor="middle" fill="var(--site-ink)" font-weight="600" font-size="14">Present</text>
   <!-- edge labels -->
-  <text x="155" y="68" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="155" y="145" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="265" y="90" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="350" y="12" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="340" y="152" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">normals</text>
-  <text x="420" y="34" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">shadow map</text>
-  <text x="505" y="130" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">AO</text>
-  <text x="420" y="205" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">GBuffer MRTs</text>
-  <text x="685" y="98" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">HDR</text>
-  <text x="870" y="98" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">LDR</text>
+  <text x="145" y="73" text-anchor="end" class="article-dependency-label">depth</text>
+  <text x="145" y="152" text-anchor="end" class="article-dependency-label">depth</text>
+  <text x="265" y="94" text-anchor="middle" class="article-dependency-label">depth</text>
+  <text x="350" y="16" text-anchor="middle" class="article-dependency-label">depth</text>
+  <text x="340" y="152" text-anchor="middle" class="article-dependency-label">normals</text>
+  <text x="420" y="44" text-anchor="middle" class="article-dependency-label">shadow map</text>
+  <text x="497" y="135" text-anchor="middle" class="article-dependency-label">AO</text>
+  <text x="420" y="209" text-anchor="middle" class="article-dependency-label">GBuffer MRTs</text>
+  <text x="685" y="98" text-anchor="middle" class="article-dependency-label">HDR</text>
+  <text x="870" y="98" text-anchor="middle" class="article-dependency-label">LDR</text>
 </svg>
-<div style="margin-top:.4em;">
-  <span class="ds-muted" style="display:inline-block;font-size:.72em;letter-spacing:.03em;padding:.25em .7em">nodes = render passes &nbsp;·&nbsp; edges = resource dependencies &nbsp;·&nbsp; forks = GPU parallelism</span>
 </div>
-</div>
+<figcaption>nodes = render passes &nbsp;·&nbsp; edges = resource dependencies &nbsp;·&nbsp; forks = GPU parallelism</figcaption>
+</figure>
 
 The GPU never sees this graph. It exists only on the CPU, long enough for the system to inspect **every** pass and **every** resource before a single GPU command is recorded. That global view is what makes automatic scheduling, memory aliasing, and barrier insertion possible. These are exactly the things that break when done by hand at scale.
 
@@ -207,8 +198,6 @@ Every frame follows a three-phase lifecycle:
     </div>
   </a>
 </div>
-
----
 
 ## The Declare Step
 
@@ -279,13 +268,11 @@ Virtual resources fall into two categories:
 
 Each read or write you declare in a setup callback forms a connection in the dependency graph:
 
-<div class="article-panel" style="margin:1em 0;padding:.85em 1.1em;font-size:.88em;line-height:1.65;">
-  <div style="display:grid;grid-template-columns:auto 1fr;gap:.3em .9em;align-items:start;">
-    <span style="font-weight:700;color:var(--ds-info);">Read</span><span>Connects this pass to the last writer of a resource, specifying how the resource will be accessed.</span>
-    <span style="font-weight:700;color:var(--ds-success);">Write</span><span>Advances the resource to a new version, making future reads depend on this pass instead of earlier writers, and defines the intended access.</span>
-    <span style="font-weight:700;color:var(--ds-code);">Create</span><span>Introduces a new virtual resource, tracked by the graph but not yet backed by memory.</span>
-  </div>
-</div>
+<dl class="resource-operations">
+  <div><dt>Read</dt><dd>Connects this pass to the last writer of a resource, specifying how the resource will be accessed.</dd></div>
+  <div><dt>Write</dt><dd>Advances the resource to a new version, making future reads depend on this pass instead of earlier writers, and defines the intended access.</dd></div>
+  <div><dt>Create</dt><dd>Introduces a new virtual resource, tracked by the graph but not yet backed by memory.</dd></div>
+</dl>
 
 The mechanism behind these edges is **versioning**: every time a pass writes a resource, the version number increments. Readers attach to whatever version existed when they were declared. Multiple passes can read the same version without conflict, but only a write creates a new version and a new dependency. Here's how that plays out across a real frame:
 
@@ -330,8 +317,6 @@ The mechanism behind these edges is **versioning**: every time a pass writes a r
 
 These versioned edges are the raw material the compiler works with. Every step that follows (sorting, culling, barrier insertion) operates on this edge set.
 
----
-
 ## The Compile Step
 
 Once every pass has declared its resources and dependencies, the compiler takes over. It receives the raw DAG (passes, virtual resources, read/write edges) and transforms it into a concrete execution plan: a sorted pass order, aliased memory layout, and a complete barrier schedule. This entire analysis happens on the CPU, over plain integers and small arrays.
@@ -374,7 +359,7 @@ One common topological sort is **Kahn's algorithm**. Think of it like a to-do li
 
 {{< interactive-toposort >}}
 
-> **Sorting bonus: fewer state switches.** Kahn's algorithm often has several passes ready at the same time, which gives the compiler freedom to choose among them. A sort-time heuristic can use that freedom to group passes that share GPU state, reducing expensive context rolls. A topological sort doesn't just guarantee correctness. It creates scheduling slack the compiler can exploit for performance.
+**Sorting bonus: fewer state switches.** Kahn's algorithm often has several passes ready at the same time, which gives the compiler freedom to choose among them. A sort-time heuristic can use that freedom to group passes that share GPU state, reducing expensive context rolls. A topological sort doesn't just guarantee correctness. It creates scheduling slack the compiler can exploit for performance.
 
 ### Culling
 
@@ -403,6 +388,8 @@ Without aliasing, every transient texture gets its own allocation for the entire
 
 The allocator works in two passes: first, walk the sorted pass list and record each transient resource's first write and last read. Then scan resources in order of first-use. For each one, check if an existing heap block is free (its previous occupant has finished). If so, reuse it. If not, allocate a new block.
 
+{{< interactive-aliasing >}}
+
 **Correctness constraints.** Aliasing introduces four hard requirements. Violating any of them causes GPU corruption or driver-level undefined behaviour:
 
 1. **First access must initialise the resource.** The physical block still holds the previous occupant's texels. For resources with render-target or depth-stencil flags, D3D12 requires one of three operations before any other access: a Clear, a `DiscardResource`, or a full-subresource Copy. Vulkan equivalently requires load-op `CLEAR` or `DONT_CARE` (which acts as a discard). Without this the GPU reads undefined contents from the evicted resource.
@@ -417,8 +404,6 @@ The allocator works in two passes: first, walk the sorted pass list and record e
 
 <p class="ext-ref">Deep dive: D3D12 — <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/memory-aliasing-and-data-inheritance#aliasing">Memory Aliasing and Data Inheritance, “Aliasing”</a> · D3D12 — <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_aliasing_barrier">D3D12_RESOURCE_ALIASING_BARRIER</a> · Vulkan — <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkMemoryBarrier.html">VkMemoryBarrier</a> / <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkImageMemoryBarrier.html">VkImageMemoryBarrier</a></p>
 
-{{< interactive-aliasing >}}
-
 ### Barriers
 
 A GPU resource can't be a render target and a shader input at the same time. The hardware needs to flush caches, change memory layout, and switch access modes between those uses. That transition is a **barrier**. Miss one and you get rendering corruption or a GPU crash. Add an unnecessary one and the GPU stalls waiting for nothing.
@@ -429,11 +414,9 @@ During compile, the compiler walks every pass in topological order and builds a 
 
 A concrete example: suppose GBuffer writes Albedo as a color attachment, then Lighting and PostProcess both read it as a shader resource. The compiler emits one barrier after GBuffer (`ColorAttachment → ShaderRead`) and nothing between Lighting and PostProcess, since consecutive reads in the same state don't need a transition. A production compiler goes further: it merges multiple transitions into a single barrier call per pass, removes redundant transitions, and eliminates barriers for resources that are about to be aliased anyway.
 
-The result is a compiled plan where each pass carries a list of pre-barriers alongside its execute callback. At execution time the loop is trivial: for each pass, submit its precomputed barriers (`vkCmdPipelineBarrier` / `ResourceBarrier`), begin the render pass, call the execute callback, end the render pass. No graph walking, no state comparison, no decisions. The GPU receives exactly what was precomputed.
-
 {{< interactive-barriers >}}
 
----
+The result is a compiled plan where each pass carries a list of pre-barriers alongside its execute callback. At execution time the loop is trivial: for each pass, submit its precomputed barriers (`vkCmdPipelineBarrier` / `ResourceBarrier`), begin the render pass, call the execute callback, end the render pass. No graph walking, no state comparison, no decisions. The GPU receives exactly what was precomputed.
 
 ## The Execute Step
 
@@ -478,8 +461,6 @@ The scalability gain comes from the DAG itself: passes at the same depth in the 
 After every pass has been recorded, cleanup of the graph's own transient state is trivial. The single-frame lifetime rule applies to graph-owned temporaries, so the system just resets the transient memory pool in one shot (every GBuffer, scratch texture, and temporary buffer vanishes together). Imported resources like the swapchain, TAA history, or shadow atlas aren't reset or destroyed. The graph still tracks their reads, writes, dependencies, and barriers while compiling the frame; they simply remain owned by external systems and persist across frames. The graph object itself clears its pass list and resource table, leaving it empty and ready for the next frame's declare phase to start fresh. This reset-and-rebuild cycle is what lets engines add or remove passes freely without any teardown logic.
 
 <p class="ext-ref">Deep dive: UE5 RDG — <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine#transient-resources">“Transient Resources”</a> · UE5 RDG — <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine#external-resources">“External Resources”</a></p>
-
----
 
 ## Rebuild Strategies
 
@@ -526,8 +507,6 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
 <p class="ext-ref">Deep dive: Khronos Vulkan Guide — <a href="https://docs.vulkan.org/guide/latest/common_pitfalls.html#recording-command-buffers">Common Pitfalls, “Recording Command Buffers”</a> (why fresh per-frame recording is often acceptable in practice)</p>
 
 **Static** compiles once at init and replays the same plan forever. It's rarely useful because the whole point of a frame graph is flexibility: feature toggles, dynamic quality scaling, debug overlays. A locked pipeline can't adapt.
-
----
 
 ## The Payoff
 
@@ -597,16 +576,6 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
   </div>
 </div>
 
----
-
 ### What's next
 
 That's the full theory (sorting, culling, barriers, aliasing), everything a frame graph compiler does. [Part II: Build It](../frame-graph-build-it/) turns every concept from this article into running C++, three iterations from blank file to a working `FrameGraph` class with automatic barriers and memory aliasing.
-
----
-
-<div class="ds-article-footer" style="justify-content:flex-end;">
-  <a href="../frame-graph-build-it/">
-    Next: Part II: Build It →
-  </a>
-</div>

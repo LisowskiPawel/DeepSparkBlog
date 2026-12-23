@@ -1,287 +1,149 @@
-{{/* Interactive Async Compute Scheduler — richer pass set with more flexibility */}}
-<div class="interactive-widget" id="async-widget">
-  <div class="widget-header">
-    <span class="widget-title">Async Compute Scheduling</span>
-    <p class="widget-hint">Move compute-eligible passes to the Compute queue to overlap work. Dashed lines show cross-queue sync points.</p>
-  </div>
-  <div class="async-example-bar">
-    <button class="widget-btn async-ex-btn async-ex-active" onclick="asyncSetExample(0)">Deferred Shading</button>
-    <button class="widget-btn async-ex-btn" onclick="asyncSetExample(1)">Compute Post-FX</button>
-    <button class="widget-btn async-ex-btn" onclick="asyncSetExample(2)">Hybrid Ray-Trace</button>
-  </div>
+﻿<div class="interactive-widget" id="async-widget">
   <div class="widget-body">
-    <div class="async-svg-wrap" tabindex="0" role="region" aria-label="Queue schedule">
-      <svg id="async-svg" viewBox="0 0 700 290" style="width:100%;border-radius:var(--site-radius)"></svg>
+    <div class="widget-actions" role="group" aria-label="Move passes to the compute queue">
+      <label class="widget-switch widget-switch-action">
+        <input class="sr-only" type="checkbox" role="switch" id="async-ssao">
+        <span class="widget-switch-track" aria-hidden="true"></span>
+        <span>SSAO on compute</span>
+      </label>
+      <label class="widget-switch widget-switch-action">
+        <input class="sr-only" type="checkbox" role="switch" id="async-light-cull">
+        <span class="widget-switch-track" aria-hidden="true"></span>
+        <span>Light Cull on compute</span>
+      </label>
     </div>
-    <div class="async-legend" id="async-legend"></div>
-    <div class="async-stats" id="async-stats"></div>
-    <div class="widget-note" id="async-explain"></div>
-    <div class="widget-btn-row">
-      <button class="widget-btn" onclick="asyncReset()">Reset</button>
-    </div>
+    <dl class="widget-results async-results" id="async-stats">
+      <div><dt>Frame time (illustrative)</dt><dd id="async-time"></dd></div>
+      <div><dt>Cross-queue dependencies</dt><dd id="async-dependencies"></dd></div>
+    </dl>
+    <div class="async-chart" id="async-chart" role="group" aria-label="Graphics and compute queue schedule"></div>
+    <p class="widget-note widget-feedback" id="async-explain" role="status"></p>
   </div>
 </div>
 
 <style>
-.async-stats{font-family:ui-monospace,monospace;font-size:.82em;margin-top:.5em;display:flex;gap:1em;flex-wrap:wrap}
-.async-stat{padding:.3em .6em;border-radius:.25em;font-weight:600}
-.async-stat.good{background:color-mix(in oklab,var(--site-bg),var(--ds-success) 14%);color:var(--ds-success)}
-.async-stat.neutral{background:var(--site-bg);color:var(--site-copy)}
-.async-legend{display:flex;gap:1em;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.75em;margin-top:.5em}
-.async-legend-item{display:flex;align-items:center;gap:.3em}
-.async-legend-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}
-.async-example-bar{display:flex;gap:.5em;flex-wrap:wrap;margin-bottom:.5em}
-.async-ex-btn:hover{border-color:var(--ds-info);color:var(--ds-info-light)}
-
-/* Async widget responsive: mobile scroll wrapper */
-.async-svg-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-@media (max-width: 600px) {
-  #async-svg{min-width:580px}
-  #async-explain{font-size:.76em}
-  .async-stats{font-size:.75em;gap:.5em}
-  .async-legend{font-size:.68em;gap:.5em}
+.async-chart{padding:.65rem;border-radius:var(--site-radius);background:var(--site-bg)}
+.article-content .async-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.45rem 1rem}
+.async-row{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.45rem}
+.async-row+.async-row{margin-top:.4rem}
+.async-lane{color:var(--site-muted);font-size:.82rem;font-weight:650}
+.async-track{display:grid;grid-template-columns:repeat(var(--async-cycles),minmax(0,1fr));min-height:2.9rem;align-items:stretch}
+.async-ticks .async-track{min-height:1.75rem}
+.async-ticks{color:var(--site-muted);font: .72rem/1.5 ui-monospace,monospace;text-align:start}
+.async-tick,.async-pass{grid-column:var(--async-start) / var(--async-end);grid-row:1}
+.async-tick{padding-inline-start:.2rem}
+.async-pass{display:grid;place-items:center;margin-inline:.12rem;padding:.2rem;border-radius:.22rem;background:var(--site-surface);color:var(--site-ink);font-size:.75rem;font-weight:650;text-align:center;line-height:1.15}
+.async-pass-movable{background:color-mix(in oklab,var(--site-bg),var(--ds-info) 22%);color:var(--ds-info-light)}
+.async-row-compute .async-pass{background:color-mix(in oklab,var(--site-bg),var(--ds-code) 23%);color:var(--ds-code-light)}
+.async-pass-lighting{box-shadow:inset 0 -2px var(--site-accent)}
+@media (max-width: 53rem) {
+  .async-chart{display:grid;grid-template-columns:2.5rem repeat(2,minmax(0,1fr));gap:.45rem}
+  .async-row{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:.45rem;align-items:start}
+  .async-row+.async-row{margin-top:0}
+  .async-lane{margin-inline:.2rem}
+  .async-track,.async-ticks .async-track{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--async-cycles),1rem)}
+  .async-tick,.async-pass{grid-column:1;grid-row:var(--async-start) / var(--async-end)}
+  .async-tick{border-top:1px solid var(--site-rule);padding-top:.15rem}
+  .async-pass{margin:.12rem .2rem}
 }
 </style>
 
-<script>
-(function(){
-
-var EXAMPLES=[
-  {
-    name:"Deferred Shading",
-    passes:[
-      {id:0,name:"Depth",       queue:"gfx",cost:2,deps:[],     canCompute:false,desc:"Rasterizes depth -- needs graphics pipeline"},
-      {id:1,name:"Shadows",     queue:"gfx",cost:3,deps:[],     canCompute:false,desc:"Shadow map rasterization -- graphics only"},
-      {id:2,name:"GBuffer",     queue:"gfx",cost:3,deps:[0],    canCompute:false,desc:"Rasterizes geometry to G-buffers -- graphics only"},
-      {id:3,name:"SSAO",        queue:"gfx",cost:2,deps:[0,2],  canCompute:true, desc:"Screen-space AO -- reads depth + normals, pure compute"},
-      {id:4,name:"Light Cull",  queue:"gfx",cost:2,deps:[0],    canCompute:true, desc:"Tile/cluster light assignment -- pure compute"},
-      {id:5,name:"Volumetrics", queue:"gfx",cost:3,deps:[0,1],  canCompute:true, desc:"Raymarching fog/god rays -- reads depth + shadows, pure compute"},
-      {id:6,name:"Lighting",    queue:"gfx",cost:3,deps:[0,1,2,3,4,5],canCompute:false,desc:"Deferred shading -- reads depth + shadows + all inputs, needs raster"},
-      {id:7,name:"Bloom",       queue:"gfx",cost:2,deps:[6],    canCompute:true, desc:"Downsample + blur -- compute dispatches"},
-      {id:8,name:"Tonemap",     queue:"gfx",cost:1,deps:[6,7],  canCompute:false,desc:"Final output -- needs graphics for present"}
-    ]
-  },
-  {
-    name:"Compute Post-FX",
-    passes:[
-      {id:0,name:"Depth",     queue:"gfx",cost:2,deps:[],   canCompute:false,desc:"Depth prepass -- rasterization"},
-      {id:1,name:"GBuffer",   queue:"gfx",cost:3,deps:[0],  canCompute:false,desc:"G-buffer fill -- rasterization"},
-      {id:2,name:"Lighting",  queue:"gfx",cost:3,deps:[0,1],canCompute:false,desc:"Deferred lighting -- reads depth + GBuffer, rasterization"},
-      {id:3,name:"Bloom Down",queue:"gfx",cost:2,deps:[2],  canCompute:true, desc:"Bloom downsample -- pure compute"},
-      {id:4,name:"Bloom Up",  queue:"gfx",cost:2,deps:[3],  canCompute:true, desc:"Bloom upsample -- pure compute"},
-      {id:5,name:"DOF",       queue:"gfx",cost:2,deps:[0,2],canCompute:true, desc:"Depth of field -- reads depth + HDR, gather compute"},
-      {id:6,name:"TAA",       queue:"gfx",cost:1,deps:[4,5],canCompute:true, desc:"Temporal AA resolve -- pure compute"},
-      {id:7,name:"Tonemap",   queue:"gfx",cost:1,deps:[6],  canCompute:false,desc:"Final output -- needs present"}
-    ]
-  },
-  {
-    name:"Hybrid Ray-Trace",
-    passes:[
-      {id:0,name:"Depth",     queue:"gfx",cost:2,deps:[],    canCompute:false,desc:"Depth prepass -- rasterization"},
-      {id:1,name:"GBuffer",   queue:"gfx",cost:3,deps:[0],   canCompute:false,desc:"G-buffer fill -- rasterization"},
-      {id:2,name:"RT Shadows",queue:"gfx",cost:4,deps:[0,1], canCompute:true, desc:"Ray-traced shadows -- reads depth + GBuffer, compute/RT pipeline"},
-      {id:3,name:"RT AO",     queue:"gfx",cost:3,deps:[0,1], canCompute:true, desc:"Ray-traced ambient occlusion -- reads depth + GBuffer, compute/RT"},
-      {id:4,name:"Denoise",   queue:"gfx",cost:2,deps:[2,3], canCompute:true, desc:"Spatio-temporal denoiser -- compute"},
-      {id:5,name:"Lighting",  queue:"gfx",cost:3,deps:[0,1,4],canCompute:false,desc:"Deferred resolve -- reads depth + GBuffer + denoised, rasterization"},
-      {id:6,name:"Composite", queue:"gfx",cost:1,deps:[5],   canCompute:false,desc:"Final composite + present"}
-    ]
-  }
+<script type="module">
+const passes = [
+  { name: "Depth", cost: 2, deps: [] },
+  { name: "Shadows", cost: 3, deps: [] },
+  { name: "GBuffer", cost: 3, deps: [0] },
+  { name: "SSAO", cost: 6, deps: [2], movable: true },
+  { name: "Light Cull", cost: 6, deps: [0], movable: true },
+  { name: "Lighting", cost: 3, deps: [1, 2, 3, 4] },
+  { name: "Tonemap", cost: 2, deps: [5] },
 ];
+const serial = passes.reduce((time, pass) => time + pass.cost, 0);
+const ssao = document.getElementById("async-ssao");
+const lightCull = document.getElementById("async-light-cull");
+const chart = document.getElementById("async-chart");
+const time = document.getElementById("async-time");
+const dependencyCount = document.getElementById("async-dependencies");
+const note = document.getElementById("async-explain");
 
-var curExIdx=0;
-var passes=EXAMPLES[0].passes.map(function(p){return Object.assign({},p)});
-
-function loadExample(idx){
-  curExIdx=idx;
-  passes=EXAMPLES[idx].passes.map(function(p){return Object.assign({},p)});
-  document.querySelectorAll(".async-ex-btn").forEach(function(b,i){
-    b.classList.toggle("async-ex-active",i===idx);
-  });
-  render();
-}
-window.asyncSetExample=function(i){loadExample(i);}
-
-const svg=document.getElementById("async-svg");
-const NS="http://www.w3.org/2000/svg";
-
-function isDark(){
-  return document.documentElement.classList.contains("dark")||
-         document.documentElement.classList.contains("scheme-congo");
+function make(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
-function schedule(){
-  const gfx=[],comp=[];
-  passes.forEach(p=>{
-    if(p.queue==="compute")comp.push({...p});
-    else gfx.push({...p});
-  });
-  const startTime={},endTime={};
-  // Schedule gfx sequentially
-  let gfxTime=0;
-  gfx.forEach(p=>{
-    let earliest=gfxTime;
-    p.deps.forEach(d=>{if(endTime[d]!==undefined)earliest=Math.max(earliest,endTime[d]);});
-    startTime[p.id]=earliest;endTime[p.id]=earliest+p.cost;gfxTime=endTime[p.id];
-  });
-  // Schedule compute sequentially on its own lane
-  let compTime=0;
-  comp.forEach(p=>{
-    let earliest=compTime;
-    p.deps.forEach(d=>{if(endTime[d]!==undefined)earliest=Math.max(earliest,endTime[d]);});
-    startTime[p.id]=earliest;endTime[p.id]=earliest+p.cost;compTime=endTime[p.id];
-  });
-  // Re-settle gfx (some may depend on compute results)
-  let changed=true,iters=0;
-  while(changed&&iters<20){
-    changed=false;iters++;let t=0;
-    gfx.forEach(p=>{
-      let earliest=t;
-      p.deps.forEach(d=>{if(endTime[d]!==undefined)earliest=Math.max(earliest,endTime[d]);});
-      if(earliest!==startTime[p.id]){changed=true;}
-      startTime[p.id]=earliest;endTime[p.id]=earliest+p.cost;t=endTime[p.id];
-    });
-  }
-  const totalTime=Math.max(...Object.values(endTime));
-  return{startTime,endTime,totalTime,gfx,comp};
+function track(label, kind) {
+  const row = make("div", `async-row ${kind}`);
+  const lane = make("div", "async-track");
+  row.append(make("span", "async-lane", label), lane);
+  chart.append(row);
+  return lane;
 }
 
-function render(){
-  while(svg.firstChild)svg.removeChild(svg.firstChild);
-  const bg=isDark()?"#1a1a2e":"#f9fafb";
-  const textC=isDark()?"#e5e5e5":"#1e1e1e";
-  const gridC=isDark()?"#333":"#e0e0e0";
-  const laneC=isDark()?"rgba(255,255,255,.06)":"rgba(0,0,0,.03)";
+chart.style.setProperty("--async-cycles", serial);
+function position(element, start, end) {
+  element.style.setProperty("--async-start", start + 1);
+  element.style.setProperty("--async-end", end + 1);
+}
+const ticks = track("Cycle", "async-ticks");
+for (let cycle = 0; cycle < serial; cycle += 2) {
+  const tick = make("span", "async-tick", cycle);
+  position(tick, cycle, Math.min(cycle + 2, serial));
+  ticks.append(tick);
+}
+const lanes = {
+  graphics: track("Graphics", "async-row-graphics"),
+  compute: track("Compute", "async-row-compute"),
+};
+const bars = passes.map(pass => {
+  const block = make("span", "async-pass", pass.name);
+  block.classList.toggle("async-pass-movable", pass.movable === true);
+  return block;
+});
 
-  svg.append(el("rect",{x:0,y:0,width:700,height:290,fill:bg,rx:6}));
+function render() {
+  const compute = new Set();
+  if (ssao.checked) compute.add(passes.findIndex(pass => pass.name === "SSAO"));
+  if (lightCull.checked) compute.add(passes.findIndex(pass => pass.name === "Light Cull"));
+  const available = { graphics: 0, compute: 0 };
+  const endTimes = [];
+  let dependencies = 0;
+  passes.forEach((pass, index) => {
+    const onCompute = compute.has(index);
+    const queue = onCompute ? "compute" : "graphics";
+    const start = Math.max(available[queue], ...pass.deps.map(id => endTimes[id]));
+    const end = start + pass.cost;
+    endTimes[index] = end;
+    available[queue] = end;
 
-  const left=105,top=35,right=670,laneH=85,gap=35;
-  const gfxY=top,compY=top+laneH+gap;
+    const block = bars[index];
+    position(block, start, end);
+    block.title = `${pass.name} · ${queue} · cycles ${start}–${end}`;
+    block.classList.toggle("async-pass-lighting", pass.name === "Lighting" && compute.size > 0);
+    lanes[queue].append(block);
 
-  // Lane labels
-  svg.append(txt(8,gfxY+laneH/2-6,"Graphics",textC,"bold 13px ui-monospace,monospace","start"));
-  svg.append(txt(8,gfxY+laneH/2+10,"Queue",isDark()?"#666":"#999","11px ui-monospace,monospace","start"));
-  svg.append(txt(8,compY+laneH/2-6,"Compute",textC,"bold 13px ui-monospace,monospace","start"));
-  svg.append(txt(8,compY+laneH/2+10,"Queue",isDark()?"#666":"#999","11px ui-monospace,monospace","start"));
-
-  // Lane backgrounds
-  svg.append(el("rect",{x:left,y:gfxY,width:right-left,height:laneH,fill:laneC,rx:4}));
-  svg.append(el("rect",{x:left,y:compY,width:right-left,height:laneH,fill:laneC,rx:4}));
-
-  const sc=schedule();
-  if(sc.totalTime===0)return;
-  const scale=(right-left)/sc.totalTime;
-  const serialTime=passes.reduce((s,p)=>s+p.cost,0);
-
-  // Time grid
-  for(let t=0;t<=sc.totalTime;t++){
-    const x=left+t*scale;
-    svg.append(el("line",{x1:x,y1:top-8,x2:x,y2:compY+laneH+5,stroke:gridC,"stroke-width":1}));
-    svg.append(txt(x,compY+laneH+18,"t="+t,isDark()?"#555":"#aaa","10px ui-monospace,monospace","middle"));
-  }
-
-  // Arrow marker
-  const defs=el("defs",{});
-  defs.innerHTML='<marker id="async-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ds-warn)"/></marker>';
-  svg.prepend(defs);
-
-  // Draw passes
-  const boxH=40;
-  passes.forEach(p=>{
-    const isComp=p.queue==="compute";
-    const laneTop=isComp?compY:gfxY;
-    const y=laneTop+(laneH-boxH)/2;
-    const x=left+sc.startTime[p.id]*scale+2;
-    const w=p.cost*scale-4;
-
-    const fill=isComp?"var(--ds-code)":p.canCompute?"var(--ds-info)":"#6b7280";
-    const group=el("g",{style:"cursor:"+(p.canCompute?"pointer":"default")});
-
-    group.append(el("rect",{x:x,y:y,width:w,height:boxH,rx:6,fill:fill,opacity:.85,
-      stroke:p.canCompute?(isDark()?"var(--ds-info-light)":"#60a5fa"):"transparent","stroke-width":p.canCompute?1.5:0}));
-    group.append(txt(x+w/2,y+boxH/2+1,p.name,"#fff","bold 11px ui-monospace,monospace","middle"));
-    // Cost label
-    group.append(txt(x+w/2,y+boxH+12,p.cost+"ms",isDark()?"#666":"#aaa","9px ui-monospace,monospace","middle"));
-
-    if(p.canCompute){
-      // Move icon
-      const iconY=y-2;
-      group.append(txt(x+w-10,iconY,isComp?"↑":"↓",isComp?"var(--ds-code-light)":"var(--ds-info-light)","bold 13px sans-serif","middle"));
-      group.addEventListener("click",()=>{
-        p.queue=isComp?"gfx":"compute";
-        render();
-      });
+    for (const dependency of pass.deps) {
+      if (compute.has(dependency) !== onCompute) dependencies++;
     }
-    svg.append(group);
   });
 
-  // Draw cross-queue fences
-  const fenceCount=[];
-  passes.forEach(p=>{
-    p.deps.forEach(d=>{
-      const dep=passes[d];
-      if(dep.queue!==p.queue){
-        const fromComp=dep.queue==="compute";
-        const fromY=fromComp?compY+(laneH/2):gfxY+(laneH/2);
-        const toY=p.queue==="compute"?compY+(laneH/2):gfxY+(laneH/2);
-        const x1=left+sc.endTime[d]*scale;
-        const x2=left+sc.startTime[p.id]*scale;
-        svg.append(el("line",{x1:x1,y1:fromY,x2:x2,y2:toY,stroke:"var(--ds-warn)","stroke-width":2,"stroke-dasharray":"5,3","marker-end":"url(#async-arrow)"}));
-        // Fence label
-        const mx=(x1+x2)/2,my=(fromY+toY)/2;
-        svg.append(txt(mx,my-8,"fence","var(--ds-warn)","bold 9px ui-monospace,monospace","middle"));
-        fenceCount.push({from:dep.name,to:p.name});
-      }
-    });
-  });
-
-  // Stats
-  const overlapTime=Math.max(0,serialTime-sc.totalTime);
-  const pct=serialTime>0?Math.round(overlapTime/serialTime*100):0;
-  const asyncPasses=passes.filter(p=>p.queue==="compute").length;
-  const el2=document.getElementById("async-stats");
-  el2.innerHTML=
-    '<span class="async-stat '+(pct>0?"good":"neutral")+'">Frame time: '+sc.totalTime+' cycles '+(pct>0?"("+pct+"% faster)":"")+'</span>'+
-    '<span class="async-stat neutral">Serial: '+serialTime+' cycles</span>'+
-    '<span class="async-stat neutral">Async passes: '+asyncPasses+'</span>'+
-    '<span class="async-stat neutral">Fences: '+fenceCount.length+'</span>';
-
-  // Explanation
-  const explEl=document.getElementById("async-explain");
-  if(asyncPasses===0){
-    explEl.innerHTML="<strong>All passes on Graphics queue.</strong> The GPU processes them one after another. "+
-      "Click a <span style='color:var(--ds-info-light);font-weight:600'>blue pass</span> to offload it to the Compute queue -- "+
-      "good candidates are compute-only work like SSAO, Light Culling, Volumetrics, or Bloom.";
-  }else{
-    var names=passes.filter(function(p){return p.queue==="compute"}).map(function(p){return p.name}).join(", ");
-    var msg="<strong>"+names+"</strong> running on the Compute queue in parallel with Graphics. ";
-    if(pct>0) msg+="The GPU finishes <strong>"+pct+"% faster</strong> because both queues execute simultaneously. ";
-    if(fenceCount.length>0) msg+=fenceCount.length+" fence"+(fenceCount.length>1?"s":"")+" needed for cross-queue sync ("+fenceCount.map(function(f){return f.from+"->"+f.to}).join(", ")+"). ";
-    msg+="Each fence costs ~5-15us, so only move passes with >0.5ms duration.";
-    explEl.innerHTML=msg;
+  const finish = Math.max(...endTimes);
+  const saved = serial - finish;
+  time.textContent = `${finish} cycles${saved ? ` · ${saved} saved` : ""}`;
+  dependencyCount.textContent = dependencies;
+  if (compute.size === 2) {
+    note.textContent = `Compute runs both passes in sequence. Lighting still waits for both, so the frame stays at ${serial} cycles.`;
+  } else if (ssao.checked) {
+    note.textContent = "SSAO overlaps Light Cull. Lighting can start as soon as both finish.";
+  } else if (lightCull.checked) {
+    note.textContent = "Light Cull overlaps graphics work. Lighting can start as soon as SSAO finishes.";
+  } else {
+    note.textContent = "Both passes run on Graphics. Move one to Compute to see what can overlap.";
   }
 }
 
-function el(tag,attrs,text){
-  var e=document.createElementNS(NS,tag);
-  if(attrs)Object.entries(attrs).forEach(function(kv){e.setAttribute(kv[0],kv[1])});
-  if(text)e.textContent=text;return e;
-}
-function txt(x,y,text,fill,font,anchor){
-  var t=el("text",{x:x,y:y,fill:fill,"text-anchor":anchor||"start","dominant-baseline":"auto"});
-  t.style.font=font;t.textContent=text;return t;
-}
-
-// Legend
-document.getElementById("async-legend").innerHTML=[
-  {c:"#6b7280",l:"Graphics-only (can't move)"},
-  {c:"var(--ds-info)",l:"Compute-eligible (click to move)"},
-  {c:"var(--ds-code)",l:"Running on Compute queue"},
-  {c:"var(--ds-warn)",l:"Fence (cross-queue sync)"}
-].map(function(i){return '<span class="async-legend-item"><span class="async-legend-swatch" style="background:'+i.c+'"></span>'+i.l+'</span>'}).join("");
-
-window.asyncReset=function(){loadExample(curExIdx);};
+ssao.addEventListener("change", render);
+lightCull.addEventListener("change", render);
 render();
-var obs=new MutationObserver(function(){render();});
-obs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-})();
 </script>

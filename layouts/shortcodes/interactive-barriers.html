@@ -1,224 +1,136 @@
-{{/* Interactive Barrier State Table — step through passes and watch barriers fire */}}
-<div class="interactive-widget" id="barrier-widget">
+﻿<div class="interactive-widget" id="barrier-widget">
   <div class="widget-body">
-    <div class="barrier-pass-bar" id="barrier-passes"></div>
-    <table class="barrier-table" tabindex="0" role="region" aria-label="Resource states">
+    <div class="widget-actions widget-stepping">
+      <button class="widget-btn widget-btn-primary" id="barrier-next" type="button">Process Depth prepass</button>
+      <button class="widget-btn" id="barrier-reset" type="button">Reset</button>
+    </div>
+    <p class="widget-note widget-feedback" id="barrier-step" role="status">Process a pass to see the states it needs.</p>
+    <table class="barrier-table" aria-label="Tracked resource states">
       <thead>
-        <tr>
-          <th>Resource</th>
-          <th>Format</th>
-          <th>Current State</th>
-          <th>Barrier</th>
-        </tr>
+        <tr><th scope="col">Resource</th><th scope="col">Current state</th></tr>
       </thead>
       <tbody id="barrier-tbody"></tbody>
     </table>
-    <div class="barrier-log" id="barrier-log"></div>
-    <div class="widget-toolbar">
-      <div class="widget-toolbar-left">
-        <button class="widget-pill barrier-ex-btn barrier-ex-active" data-ex="0" onclick="barrierSetExample(0)">Deferred Pipeline</button>
-        <button class="widget-pill barrier-ex-btn" data-ex="1" onclick="barrierSetExample(1)">Compute Post-FX</button>
-        <button class="widget-pill barrier-ex-btn" data-ex="2" onclick="barrierSetExample(2)">Shadow + Forward</button>
-      </div>
-      <div class="widget-toolbar-right">
-        <button class="widget-pill" onclick="barrierReset()">Reset</button>
-        <button class="widget-btn widget-btn-primary" id="barrier-next" onclick="barrierNext()">Next Pass ▶</button>
-      </div>
-    </div>
   </div>
 </div>
 
 <style>
-.barrier-pass-bar{display:flex;gap:.35em;margin-bottom:1em;flex-wrap:wrap}
-.barrier-pass-pill{padding:.3em .7em;border-radius:var(--site-radius);font-family:ui-monospace,monospace;font-size:.78em;font-weight:600;background:var(--site-bg);color:var(--site-muted)}
-.barrier-pass-pill.done{background:color-mix(in oklab,var(--site-bg),var(--ds-success) 14%);color:var(--ds-success)}
-.barrier-pass-pill.current{background:var(--ds-info);color:var(--site-base)}
-.barrier-table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:.8em;margin:.75em 0}
-.barrier-table th{text-align:left;padding:.35em .5em;border-bottom:1px solid var(--site-rule);color:var(--site-muted);font-size:.75em;text-transform:uppercase;letter-spacing:.05em}
-.barrier-table td{padding:.4em .5em;border-bottom:1px solid var(--site-rule);transition:background-color var(--site-transition)}
-.barrier-table tr.transition td{background:color-mix(in oklab,var(--site-surface),var(--ds-info) 10%)}
-.barrier-table .state-badge {
-  display: inline-block;
-  padding: .15em .5em;
-  border-radius: .25rem;
-  font-weight: 600;
-  font-size: .9em;
-  color: var(--state-color, var(--site-muted));
-  background: color-mix(in oklab, var(--site-bg), var(--state-color, var(--site-muted)) 15%);
-}
-.state-color{--state-color:var(--ds-success)}
-.state-depth{--state-color:var(--ds-code)}
-.state-shader{--state-color:var(--ds-warn)}
-.state-present{--state-color:var(--ds-danger)}
-.barrier-arrow{font-weight:700;color:var(--ds-info-light);margin:0 .3em}
-.barrier-log{font-family:ui-monospace,monospace;font-size:.78em;max-height:120px;overflow-y:auto;padding:.5em;margin:.5em 0;border-radius:var(--site-radius);background:var(--site-bg)}
-.barrier-log-entry{margin:.2em 0;line-height:1.5}
-.barrier-log-entry.barrier-fired{color:var(--ds-info-light);font-weight:600}
+.article-content .barrier-table{display:table;table-layout:fixed;margin:.65rem 0;font-size:.84rem;line-height:1.45}
+.article-content .barrier-table :is(th,td){padding:.55rem .45rem;overflow-wrap:anywhere;white-space:normal}
+.article-content .barrier-table th:first-child{width:37%}
+.barrier-format,.barrier-detail{display:block;color:var(--site-muted);font-size:.75rem;line-height:1.35}
+.barrier-detail{min-block-size:1.35em}
+.barrier-table tr:not(.used) .barrier-state{color:var(--site-muted);font-weight:500}
+.barrier-table tr.transition td{background:color-mix(in oklab,var(--site-surface),var(--ds-info) 9%)}
+.barrier-state{color:var(--state-tone,var(--site-muted));font-weight:650}
 </style>
 
-<script>
-(function(){
-var EXAMPLES=[
-  {
-    name:"Deferred Pipeline",
-    resources:[
-      {name:"depth",fmt:"D32F"},
-      {name:"gbufAlbedo",fmt:"RGBA8"},
-      {name:"gbufNormals",fmt:"RGBA8"},
-      {name:"ssaoResult",fmt:"R8"},
-      {name:"hdr",fmt:"RGBA16F"},
-      {name:"backbuffer",fmt:"RGBA8"}
-    ],
-    passOrder:[
-      {name:"DepthPrepass",writes:[0],reads:[],desc:"Writes depth buffer"},
-      {name:"GBuffer",reads:[0],writes:[1,2],desc:"Reads depth, writes albedo + normals"},
-      {name:"SSAO",reads:[0,2],writes:[3],desc:"Reads depth + normals, writes SSAO result"},
-      {name:"Lighting",reads:[0,1,2,3],writes:[4],desc:"Reads depth + albedo + normals + SSAO, writes HDR"},
-      {name:"Tonemap",reads:[4],writes:[5],desc:"Reads HDR, writes backbuffer"},
-      {name:"Present",reads:[5],writes:[],desc:"Present backbuffer to screen"}
-    ]
-  },
-  {
-    name:"Compute Post-FX",
-    resources:[
-      {name:"sceneColor",fmt:"RGBA16F"},
-      {name:"bloomDownA",fmt:"RGBA16F"},
-      {name:"bloomDownB",fmt:"RGBA16F"},
-      {name:"bloomResult",fmt:"RGBA16F"},
-      {name:"backbuffer",fmt:"RGBA8"}
-    ],
-    passOrder:[
-      {name:"SceneRender",writes:[0],reads:[],desc:"Render scene to HDR color"},
-      {name:"BloomDown1",reads:[0],writes:[1],compute:true,desc:"Compute: downsample to half-res"},
-      {name:"BloomDown2",reads:[1],writes:[2],compute:true,desc:"Compute: downsample to quarter-res"},
-      {name:"BloomUp",reads:[2],writes:[3],compute:true,desc:"Compute: upsample + merge bloom"},
-      {name:"Composite",reads:[0,3],writes:[4],desc:"Blend scene + bloom to backbuffer"},
-      {name:"Present",reads:[4],writes:[],desc:"Present backbuffer"}
-    ]
-  },
-  {
-    name:"Shadow + Forward",
-    resources:[
-      {name:"shadowMap",fmt:"D32F"},
-      {name:"depth",fmt:"D32F"},
-      {name:"color",fmt:"RGBA16F"},
-      {name:"backbuffer",fmt:"RGBA8"}
-    ],
-    passOrder:[
-      {name:"ShadowPass",writes:[0],reads:[],desc:"Render shadow depth map"},
-      {name:"DepthPrepass",writes:[1],reads:[],desc:"Render scene depth"},
-      {name:"Forward",reads:[0,1],writes:[2],desc:"Forward shading with shadow lookup"},
-      {name:"Tonemap",reads:[2],writes:[3],desc:"Tonemap HDR to LDR"},
-      {name:"Present",reads:[3],writes:[],desc:"Present backbuffer"}
-    ]
-  }
+<script type="module">
+const resources = [
+  { name: "depth", format: "D32F" },
+  { name: "gbufAlbedo", format: "RGBA8" },
+  { name: "gbufNormals", format: "RGBA8" },
+  { name: "ssaoResult", format: "R8" },
+  { name: "hdr", format: "RGBA16F" },
+  { name: "backbuffer", format: "RGBA8" },
 ];
-
-var curExIdx=0;
-var resources,passOrder;
-
-function loadExample(idx){
-  curExIdx=idx;
-  var ex=EXAMPLES[idx];
-  resources=ex.resources.map(function(r){return{name:r.name,fmt:r.fmt,state:r.name==="backbuffer"?"Present":"Undefined"}});
-  passOrder=ex.passOrder;
-  document.querySelectorAll('.barrier-ex-btn').forEach(function(b){
-    b.classList.toggle('barrier-ex-active',parseInt(b.dataset.ex)===idx);
-  });
-  init();
-}
-
-function attachmentState(fmt){
-  if(fmt==="D32F")return"DepthAttachment";
-  return"ColorAttachment";
-}
-function stateClass(s){
-  if(s==="Undefined")return"state-undefined";
-  if(s.includes("Color"))return"state-color";
-  if(s.includes("Depth"))return"state-depth";
-  if(s==="ShaderRead"||s==="UnorderedAccess")return"state-shader";
-  if(s==="Present")return"state-present";
-  return"state-undefined";
-}
-let currentStep,logEntries,transitions;
-
-function init(){
-  currentStep=-1;logEntries=[];transitions={};
-  renderPasses();renderTable();renderLog();
-  document.getElementById("barrier-next").disabled=false;
-}
-
-function renderPasses(){
-  const bar=document.getElementById("barrier-passes");
-  bar.innerHTML="";
-  passOrder.forEach((p,i)=>{
-    const pill=document.createElement("span");
-    pill.className="barrier-pass-pill"+(i<currentStep?" done":"")+(i===currentStep?" current":"");
-    pill.textContent=p.name;
-    bar.append(pill);
-  });
-}
-
-function renderTable(){
-  const tbody=document.getElementById("barrier-tbody");
-  tbody.innerHTML="";
-  resources.forEach((r,i)=>{
-    const tr=document.createElement("tr");
-    if(transitions[i])tr.className="transition";
-    const tdName=document.createElement("td");tdName.textContent=r.name;
-    const tdFmt=document.createElement("td");tdFmt.textContent=r.fmt;
-    const tdState=document.createElement("td");
-    const badge=document.createElement("span");
-    badge.className="state-badge "+stateClass(r.state);
-    badge.textContent=r.state;
-    tdState.append(badge);
-    const tdBarrier=document.createElement("td");
-    if(transitions[i]){
-      tdBarrier.innerHTML=`<span class="state-badge ${stateClass(transitions[i].from)}">${transitions[i].from}</span>`+
-        `<span class="barrier-arrow">→</span>`+
-        `<span class="state-badge ${stateClass(transitions[i].to)}">${transitions[i].to}</span>`;
-    }else{
-      tdBarrier.textContent="—";
-    }
-    tr.append(tdName,tdFmt,tdState,tdBarrier);
-    tbody.append(tr);
-  });
-}
-
-function renderLog(){
-  const log=document.getElementById("barrier-log");
-  log.innerHTML=logEntries.length?logEntries.map(e=>`<div class="barrier-log-entry${e.barrier?" barrier-fired":""}">${e.text}</div>`).join(""):"<em>Step through passes to see barriers.</em>";
-  log.scrollTop=log.scrollHeight;
-}
-
-window.barrierNext=function(){
-  currentStep++;
-  if(currentStep>=passOrder.length){
-    document.getElementById("barrier-next").disabled=true;
-    logEntries.push({text:"✓ Frame complete. "+logEntries.filter(e=>e.barrier).length+" barriers inserted automatically.",barrier:false});
-    transitions={};renderPasses();renderTable();renderLog();return;
-  }
-  const pass=passOrder[currentStep];
-  transitions={};
-  logEntries.push({text:`── ${pass.name}: ${pass.desc}`,barrier:false});
-
-  function transition(index, needed) {
-    const resource = resources[index];
-    if (resource.state === needed) return;
-    transitions[index] = {from: resource.state, to: needed};
-    logEntries.push({text: `Transition: ${resource.name} ${resource.state} → ${needed}`, barrier: true});
-    resource.state = needed;
-  }
-
-  pass.reads.forEach(index => transition(index, pass.name === "Present" ? "Present" : "ShaderRead"));
-  pass.writes.forEach(index => transition(index, pass.compute ? "UnorderedAccess" : attachmentState(resources[index].fmt)));
-
-  renderPasses();renderTable();renderLog();
+const passes = [
+  { name: "Depth prepass", reads: [], writes: [0] },
+  { name: "GBuffer", reads: [0], writes: [1, 2] },
+  { name: "SSAO", reads: [0, 2], writes: [3] },
+  { name: "Lighting", reads: [0, 1, 2, 3], writes: [4] },
+  { name: "Material overlay", reads: [1], writes: [4] },
+  { name: "Tonemap", reads: [4], writes: [5] },
+  { name: "Present", reads: [5], writes: [] },
+];
+const states = {
+  undefined: ["Undefined"],
+  color: ["Color target", "success"],
+  depth: ["Depth target", "code"],
+  read: ["Shader read", "warn"],
+  present: ["Present", "danger"],
 };
+const body = document.getElementById("barrier-tbody");
+const next = document.getElementById("barrier-next");
+const reset = document.getElementById("barrier-reset");
+const note = document.getElementById("barrier-step");
+let current, step, transitions, reused;
 
-window.barrierReset=function(){loadExample(curExIdx)};
-window.barrierSetExample=loadExample;
+const rows = resources.map(resource => {
+  const row = document.createElement("tr");
+  const name = document.createElement("td");
+  const format = document.createElement("span");
+  format.className = "barrier-format";
+  format.textContent = resource.format;
+  name.append(resource.name, format);
+  const stateCell = document.createElement("td");
+  const state = document.createElement("span");
+  const detail = document.createElement("span");
+  state.className = "barrier-state";
+  detail.className = "barrier-detail";
+  stateCell.append(state, detail);
+  row.append(name, stateCell);
+  body.append(row);
+  return { row, state, detail };
+});
 
-loadExample(0);
-})();
+function render(touched = new Map()) {
+  rows.forEach(({ row, state, detail }, index) => {
+    const used = touched.has(index);
+    const before = touched.get(index);
+    const changed = used && before !== current[index];
+    const [label, tone] = states[current[index]];
+    state.textContent = label;
+    if (tone) state.style.setProperty("--state-tone", `var(--ds-${tone})`);
+    else state.style.removeProperty("--state-tone");
+    row.classList.toggle("used", used);
+    row.classList.toggle("transition", changed);
+    detail.textContent = changed ? `from ${states[before][0].toLowerCase()}` : used ? "unchanged" : "";
+  });
+  updateControls();
+}
+
+function updateControls() {
+  next.disabled = step >= passes.length;
+  next.textContent = next.disabled ? "Frame complete" : `Process ${passes[step].name}`;
+  reset.disabled = step === 0;
+}
+
+function clear() {
+  current = ["undefined", "undefined", "undefined", "undefined", "undefined", "present"];
+  step = 0;
+  transitions = 0;
+  reused = 0;
+  note.textContent = "Process a pass. Watch its resource states change.";
+  render();
+}
+
+next.addEventListener("click", () => {
+  const pass = passes[step++];
+  const reads = pass.reads.map(index => [index, pass.name === "Present" ? "present" : "read"]);
+  const writes = pass.writes.map(index => [index, resources[index].format === "D32F" ? "depth" : "color"]);
+  const touched = new Map();
+  let changes = 0;
+  for (const [index, required] of [...reads, ...writes]) {
+    const before = current[index];
+    touched.set(index, before);
+    current[index] = required;
+    if (before !== required) changes++;
+  }
+  const unchanged = touched.size - changes;
+  transitions += changes;
+  reused += unchanged;
+  const summary = step === passes.length
+    ? `Frame total: ${transitions} transitions, ${reused} uses kept their state.`
+    : `${changes} changed, ${unchanged} reused.`;
+  note.textContent = `${step} of ${passes.length} · ${pass.name}. ${summary}`;
+  render(touched);
+  if (next.disabled) reset.focus({ preventScroll: true });
+
+});
+reset.addEventListener("click", () => {
+  clear();
+  next.focus({ preventScroll: true });
+});
+clear();
 </script>

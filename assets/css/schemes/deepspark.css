@@ -14,6 +14,9 @@
   --site-accent-hover: var(--ds-highlight);
   --site-accent-ink: #21160e;
   --site-hero-seam: #0c0d13;
+  --site-section-seam:
+    linear-gradient(90deg, transparent 12%, rgba(var(--ds-accent-rgb), .25) 50%, transparent 88%) top / 100% 1px no-repeat,
+    radial-gradient(ellipse 62% 36% at 50% 0%, rgba(var(--ds-accent-rgb), .075), transparent 100%);
 
   --ds-orange:      rgb(var(--ds-orange-rgb));
   --ds-gold:        rgb(var(--ds-gold-rgb));

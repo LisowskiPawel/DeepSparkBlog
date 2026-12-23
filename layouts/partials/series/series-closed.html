@@ -1,9 +1,13 @@
 {{ if in .Params.series "Frame Graph" }}
   {{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
+  {{ $earlierParts := where $parts "Weight" "lt" .Weight }}
+  {{ $laterParts := where $parts "Weight" "gt" .Weight }}
   <nav class="site-series-end" aria-label="Frame Graph Series">
-    {{ $laterParts := where $parts "Weight" "gt" .Weight }}
+    {{ range first 1 $earlierParts.ByWeight.Reverse }}
+      <a rel="prev" href="{{ .RelPermalink }}"><span aria-hidden="true">←</span> Previous: {{ strings.TrimPrefix "Frame Graph: " .Title }}</a>
+    {{ end }}
     {{ range first 1 $laterParts.ByWeight }}
-      <a href="{{ .RelPermalink }}">Next in the series: {{ .Title }} <span aria-hidden="true">→</span></a>
+      <a rel="next" href="{{ .RelPermalink }}">Next: {{ strings.TrimPrefix "Frame Graph: " .Title }} <span aria-hidden="true">→</span></a>
     {{ else }}
       <a href="{{ (site.GetPage "/posts/series/frame-graph").RelPermalink }}">All articles in the series <span aria-hidden="true">→</span></a>
     {{ end }}

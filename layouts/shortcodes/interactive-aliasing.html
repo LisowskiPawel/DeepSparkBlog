@@ -1,274 +1,225 @@
-{{/* Interactive Lifetime & Aliasing Visualizer — see resources overlap + memory savings */}}
-<div class="interactive-widget" id="alias-widget">
+﻿<div class="interactive-widget" id="alias-widget">
   <div class="widget-body">
-    <canvas id="alias-canvas" width="720" height="360"></canvas>
-    <div class="widget-toolbar">
-      <div class="widget-toolbar-left">
-        <button class="widget-pill alias-ex-btn alias-ex-active" data-ex="0" onclick="aliasSetExample(0)">Deferred (7 res)</button>
-        <button class="widget-pill alias-ex-btn" data-ex="1" onclick="aliasSetExample(1)">Heavy Post-FX (9 res)</button>
-        <button class="widget-pill alias-ex-btn" data-ex="2" onclick="aliasSetExample(2)">Forward (4 res)</button>
-      </div>
-      <div class="widget-toolbar-right">
-        <label class="widget-switch">
-          <input class="sr-only" type="checkbox" role="switch" id="alias-check" onchange="aliasToggle(this.checked)">
-          <span class="widget-switch-track" aria-hidden="true"></span>
-          <span>Aliasing</span>
-        </label>
-        <div class="alias-vram" id="alias-vram"></div>
-      </div>
+    <div class="widget-actions alias-controls">
+      <label class="widget-switch widget-switch-action">
+        <input class="sr-only" type="checkbox" role="switch" id="alias-check">
+        <span class="widget-switch-track" aria-hidden="true"></span>
+        <span>Reuse memory</span>
+      </label>
+      <dl class="alias-comparison" aria-label="Memory allocation comparison">
+        <div id="alias-dedicated" aria-current="true"><dt>Dedicated</dt><dd></dd></div>
+        <div id="alias-reused"><dt>With reuse</dt><dd></dd></div>
+        <div class="alias-savings"><dt>Savings with reuse</dt><dd id="alias-saved"></dd></div>
+      </dl>
     </div>
+    <div class="widget-scroll" tabindex="0" role="region" aria-label="Memory lifetime timeline">
+      <div class="alias-chart" id="alias-chart"></div>
+    </div>
+    <div class="widget-scroll-note">Swipe or scroll to see later passes.</div>
+    <p class="widget-note widget-feedback" id="alias-why" role="status">Every transient resource has its own block.</p>
   </div>
 </div>
 
 <style>
-.alias-vram{font-family:ui-monospace,monospace;font-size:.8em;font-weight:700;padding:.2em .5em;border-radius:.25em;transition:background .3s,color .3s}
-.alias-vram.saving{background:rgba(var(--ds-success-rgb),.14);color:var(--ds-success-light)}
-.alias-vram.no-save{background:var(--site-bg);color:var(--site-copy)}
-#alias-canvas{width:100%;border-radius:var(--site-radius)}
-
-/* Aliasing toggle responsive */
-@media (max-width: 500px) {
-  .alias-vram{font-size:.72em}
+.alias-chart {
+  min-width: 37rem;
+  padding: .5rem;
+  border-radius: var(--site-radius);
+  background: var(--site-bg);
+  font-size: .82rem;
 }
+.alias-controls { display: grid; grid-template-columns: max-content minmax(0, 29rem); gap: .65rem 1rem; }
+.article-content .alias-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr;
+  gap: .35rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.alias-comparison > div { padding: .3rem .4rem; border-radius: var(--site-radius); }
+.alias-comparison [aria-current] { background: var(--site-bg); }
+.article-content .alias-comparison dt { margin: 0; color: var(--site-muted); font-size: .72rem; line-height: 1.2; }
+.article-content .alias-comparison dd {
+  margin: .15rem 0 0;
+  padding: 0;
+  color: var(--site-copy);
+  font-size: clamp(.85rem, 2.8vw, 1.04rem);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.article-content .alias-comparison [aria-current] dd { color: var(--site-ink); }
+.article-content .alias-savings dd { color: var(--site-accent); }
+@media (max-width: 40rem) {
+  .alias-controls { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .alias-comparison { width: 100%; }
+}
+.alias-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  align-items: stretch;
+  min-height: 2.45rem;
+}
+.alias-row + .alias-row { border-top: 1px solid var(--site-rule); }
+.alias-label {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  padding: .2rem .5rem;
+  background: var(--site-bg);
+  color: var(--site-copy);
+}
+.alias-allocation { color: var(--site-muted); font-size: .74rem; }
+.alias-track {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  align-items: center;
+  gap: .2rem;
+  background: repeating-linear-gradient(to right, var(--site-rule) 0 1px, transparent 1px calc(100% / 6));
+  padding-block: .2rem;
+}
+.alias-column {
+  text-align: center;
+  font-weight: 650;
+  color: var(--site-muted);
+}
+.alias-bar {
+  display: grid;
+  place-items: center;
+  block-size: 1.2rem;
+  margin-inline: .2rem;
+  border-radius: .2rem;
+  text-align: center;
+  font-size: .7rem;
+  font-weight: 650;
+  color: var(--resource-tone);
+  background: color-mix(in oklab, var(--site-bg), var(--resource-tone) 22%);
+}
+.alias-row-shared .alias-allocation { color: var(--alias-shared-tone); }
+.alias-row-shared .alias-bar {
+  background: color-mix(in oklab, var(--site-bg), var(--alias-shared-tone) 26%);
+  color: var(--site-ink);
+}
+.alias-row-unused .alias-label { color: var(--site-muted); }
+.alias-row-unused .alias-track { background: none; }
 </style>
 
-<script>
-(function(){
-var EXAMPLES=[
-  {
-    passes:["Depth","GBuffer","SSAO","Lighting","Bloom","Tonemap"],
-    resources:[
-      {name:"depth",   sizeMB:16, first:0,last:3, color:"var(--ds-code)"},
-      {name:"gbufAlbedo", sizeMB:8,first:1,last:3, color:"var(--ds-info)"},
-      {name:"gbufNorm",sizeMB:8,first:1,last:3, color:"#06b6d4"},
-      {name:"ssao",    sizeMB:4,first:2,last:3, color:"var(--ds-warn)"},
-      {name:"hdr",     sizeMB:16,first:3,last:5, color:"var(--ds-danger)"},
-      {name:"bloom",   sizeMB:8,first:4,last:5, color:"var(--ds-pink)"},
-      {name:"backbuf", sizeMB:8,first:5,last:5, color:"var(--ds-success)"}
-    ]
-  },
-  {
-    passes:["Scene","BloomD1","BloomD2","BloomUp","DOF","Composite","TAA","Tonemap"],
-    resources:[
-      {name:"sceneHDR",sizeMB:32,first:0,last:5,color:"var(--ds-danger)"},
-      {name:"bloomD1", sizeMB:8, first:1,last:2,color:"var(--ds-pink)"},
-      {name:"bloomD2", sizeMB:4, first:2,last:3,color:"#f97316"},
-      {name:"bloomRes",sizeMB:8, first:3,last:5,color:"var(--ds-warn)"},
-      {name:"dofBuf",  sizeMB:16,first:4,last:5,color:"var(--ds-code)"},
-      {name:"compRes", sizeMB:32,first:5,last:6,color:"var(--ds-info)"},
-      {name:"taaHist", sizeMB:32,first:6,last:7,color:"#06b6d4"},
-      {name:"depth",   sizeMB:16,first:0,last:4,color:"#6b7280"},
-      {name:"backbuf", sizeMB:8, first:7,last:7,color:"var(--ds-success)"}
-    ]
-  },
-  {
-    passes:["Depth","Forward","Tonemap","Present"],
-    resources:[
-      {name:"depth",  sizeMB:16,first:0,last:1,color:"var(--ds-code)"},
-      {name:"color",  sizeMB:32,first:1,last:2,color:"var(--ds-info)"},
-      {name:"backbuf",sizeMB:8, first:2,last:3,color:"var(--ds-success)"},
-      {name:"skyTmp", sizeMB:16,first:1,last:1,color:"var(--ds-warn)"}
-    ]
-  }
+<script type="module">
+const passes = ["Depth", "GBuffer", "SSAO", "Lighting", "Bloom", "Tonemap"];
+const resources = [
+  { name: "depth", size: 24, first: 0, last: 3, tone: "code" },
+  { name: "gbufAlbedo", size: 24, first: 1, last: 3, tone: "info" },
+  { name: "gbufNorm", size: 24, first: 1, last: 3, tone: "teal" },
+  { name: "ssao", size: 8, first: 2, last: 3, tone: "warn" },
+  { name: "hdr", size: 48, first: 3, last: 5, tone: "danger" },
+  { name: "bloom", size: 24, first: 4, last: 5, tone: "pink" },
+  { name: "bloomMask", size: 16, first: 4, last: 5, tone: "teal" },
+  { name: "ldrScratch", size: 16, first: 5, last: 5, tone: "success" },
 ];
 
-var curExIdx=0;
-var passes,resources;
-
-function overlaps(a,b){return a.first<=b.last&&b.first<=a.last;}
-
-/* Batch resolve: reuse a single hidden element to avoid forced layouts per color */
-var _resolveEl;
-function resolveColor(c){
-  if(!c||c.indexOf('var(')<0) return c;
-  if(!_resolveEl){_resolveEl=document.createElement('div');_resolveEl.style.cssText='position:absolute;visibility:hidden;pointer-events:none';document.body.appendChild(_resolveEl);}
-  _resolveEl.style.color=c;
-  return getComputedStyle(_resolveEl).color;
+function blockSize(block) {
+  return Math.max(...block.map(resource => resource.size));
 }
 
-function loadExample(idx){
-  curExIdx=idx;
-  var ex=EXAMPLES[idx];
-  passes=ex.passes.slice();
-  resources=ex.resources.map(function(r){return{name:r.name,sizeMB:r.sizeMB,first:r.first,last:r.last,color:resolveColor(r.color)}});
-  document.querySelectorAll('.alias-ex-btn').forEach(function(b){
-    b.classList.toggle('alias-ex-active',parseInt(b.dataset.ex)===idx);
-  });
-  aliasOn=false;
-  document.getElementById("alias-check").checked=false;
-  requestAnimationFrame(function(){resizeCanvas()});
+function packResources() {
+  const blocks = [];
+  for (const resource of resources) {
+    const compatible = blocks.filter(block =>
+      block.every(other => resource.last < other.first || other.last < resource.first)
+    );
+    const reusable = compatible.find(block => blockSize(block) >= resource.size) ?? compatible[0];
+    if (reusable) reusable.push(resource);
+    else blocks.push([resource]);
+  }
+  return blocks;
 }
 
-function computeAliasing(){
-  const blocks=[];
-  const assignment=new Array(resources.length).fill(-1);
-  resources.forEach((r,i)=>{
-    let placed=false;
-    for(let b=0;b<blocks.length;b++){
-      const canFit=blocks[b].every(j=>!overlaps(resources[j],r));
-      if(canFit&&blocks[b].reduce((m,j)=>Math.max(m,resources[j].sizeMB),0)>=r.sizeMB){
-        // fits in existing block (largest resource determines block size)
-        blocks[b].push(i);assignment[i]=b;placed=true;break;
-      }
+function row(label) {
+  const element = document.createElement("div");
+  element.className = "alias-row";
+  const name = document.createElement("div");
+  name.className = "alias-label";
+  name.textContent = label;
+  const track = document.createElement("div");
+  track.className = "alias-track";
+  element.append(name, track);
+  return { element, track, name };
+}
+
+const control = document.getElementById("alias-check");
+const chart = document.getElementById("alias-chart");
+const dedicated = document.getElementById("alias-dedicated");
+const reused = document.getElementById("alias-reused");
+const savedLabel = document.getElementById("alias-saved");
+const reason = document.getElementById("alias-why");
+
+const heading = row("Resource");
+for (const pass of passes) {
+  const column = document.createElement("span");
+  column.className = "alias-column";
+  column.textContent = pass;
+  heading.track.append(column);
+}
+chart.append(heading.element);
+
+const rows = resources.map(() => {
+  const { element, track, name } = row("");
+  const label = document.createElement("span");
+  const allocation = document.createElement("span");
+  allocation.className = "alias-allocation";
+  name.append(label, allocation);
+  chart.append(element);
+  return { element, track, label, allocation };
+});
+
+const bars = new Map(resources.map(resource => {
+  const bar = document.createElement("span");
+  bar.className = "alias-bar";
+  bar.style.setProperty("--resource-tone", `var(--ds-${resource.tone})`);
+  bar.style.gridColumn = `${resource.first + 1} / ${resource.last + 2}`;
+  bar.title = `${resource.name}: ${passes[resource.first]} through ${passes[resource.last]}`;
+  return [resource, bar];
+}));
+
+const original = resources.reduce((sum, resource) => sum + resource.size, 0);
+const packed = packResources();
+const packedSize = packed.reduce((sum, block) => sum + blockSize(block), 0);
+const saved = original - packedSize;
+const percent = Math.round(saved / original * 100);
+dedicated.querySelector("dd").textContent = `${original} MB`;
+reused.querySelector("dd").textContent = `${packedSize} MB`;
+savedLabel.textContent = `${saved} MB · ${percent}%`;
+
+function render() {
+  const blocks = control.checked ? packed : resources.map(resource => [resource]);
+  const tones = ["var(--site-accent)", "var(--ds-info-light)", "var(--ds-teal-light)"];
+  heading.name.textContent = control.checked ? "Memory block" : "Resource";
+  rows.forEach(({ element, track, label, allocation }, index) => {
+    const block = blocks[index];
+    element.classList.toggle("alias-row-unused", !block);
+    track.replaceChildren();
+    label.textContent = control.checked && block ? `Block ${index + 1}` : resources[index].name;
+    allocation.textContent = block ? `${blockSize(block)} MB` : `${resources[index].size} MB freed`;
+    const shared = (block?.length ?? 0) > 1;
+    element.classList.toggle("alias-row-shared", shared);
+    if (shared) element.style.setProperty("--alias-shared-tone", tones[index % tones.length]);
+    if (!block) return;
+    for (const resource of block) {
+      const bar = bars.get(resource);
+      bar.textContent = control.checked ? resource.name : "";
+      track.append(bar);
     }
-    if(!placed){
-      // try to reuse block if no overlap even if block must grow
-      for(let b=0;b<blocks.length;b++){
-        const canFit=blocks[b].every(j=>!overlaps(resources[j],r));
-        if(canFit){blocks[b].push(i);assignment[i]=b;placed=true;break;}
-      }
-    }
-    if(!placed){blocks.push([i]);assignment[i]=blocks.length-1;}
   });
-  return{blocks,assignment};
+  const active = control.checked ? reused : dedicated;
+  const other = control.checked ? dedicated : reused;
+  other.removeAttribute("aria-current");
+  active.setAttribute("aria-current", "true");
+  reason.textContent = control.checked
+    ? "Eight resources fit in five blocks. Follow each shared row to see when the next resource takes over."
+    : "Every transient resource has its own block.";
 }
 
-let aliasOn=false;
-const canvas=document.getElementById("alias-canvas");
-const ctx=canvas.getContext("2d");
-
-function isDark(){
-  return document.documentElement.classList.contains("dark")||
-         document.documentElement.classList.contains("scheme-congo");
-}
-
-function draw(){
-  const W=_logW,H=_logH;
-  const bg=isDark()?"#1a1a2e":"#ffffff";
-  const textC=isDark()?"#e5e5e5":"#1e1e1e";
-  const gridC=isDark()?"#333":"#e5e5e5";
-  const mutedC=isDark()?"#888":"#999";
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-
-  const left=Math.min(90,W*0.14),top=40,right=W-Math.min(30,W*0.04),bottom=H-40;
-  const colW=(right-left)/passes.length;
-  const baseFontSize=Math.max(8,Math.min(11,W*0.016));
-
-  // Grid + pass labels
-  ctx.textAlign="center";ctx.font="bold "+baseFontSize+"px ui-monospace,monospace";
-  passes.forEach((p,i)=>{
-    const x=left+i*colW+colW/2;
-    ctx.fillStyle=mutedC;ctx.fillText(p,x,top-12);
-    ctx.strokeStyle=gridC;ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(left+i*colW,top);ctx.lineTo(left+i*colW,bottom);ctx.stroke();
-  });
-  ctx.beginPath();ctx.moveTo(right,top);ctx.lineTo(right,bottom);ctx.stroke();
-
-  let info;
-  if(aliasOn){
-    info=computeAliasing();
-  }else{
-    info={blocks:resources.map((_,i)=>[i]),assignment:resources.map((_,i)=>i)};
-  }
-
-  const rowCount=aliasOn?info.blocks.length:resources.length;
-  const rowH=Math.min(30,Math.floor((bottom-top-10)/rowCount));
-  const gap=4;
-
-  // Draw resource bars
-  const labelFont=baseFontSize+"px ui-monospace,monospace";
-  const barFont="bold "+Math.max(8,baseFontSize-1)+"px ui-monospace,monospace";
-  ctx.textAlign="right";ctx.font=labelFont;
-
-  if(aliasOn){
-    // Draw by block
-    info.blocks.forEach((block,b)=>{
-      const y=top+8+b*(rowH+gap);
-      const blockSize=block.reduce((m,j)=>Math.max(m,resources[j].sizeMB),0);
-      // Block label
-      ctx.fillStyle=mutedC;
-      ctx.textAlign="right";ctx.font=labelFont;
-      ctx.fillText("block"+b+" ("+blockSize+"MB)",left-6,y+rowH/2+4);
-      // Draw each resource in this block
-      block.forEach(ri=>{
-        const r=resources[ri];
-        const x1=left+r.first*colW+3;
-        const x2=left+(r.last+1)*colW-3;
-        ctx.globalAlpha=0.85;
-        ctx.fillStyle=r.color;
-        roundRect(ctx,x1,y,x2-x1,rowH,4);ctx.fill();
-        ctx.globalAlpha=1;
-        // Label
-        ctx.fillStyle="#fff";ctx.font=barFont;
-        ctx.textAlign="center";
-        ctx.fillText(r.name+" ("+r.sizeMB+"MB)",(x1+x2)/2,y+rowH/2+4);
-      });
-    });
-  }else{
-    resources.forEach((r,i)=>{
-      const y=top+8+i*(rowH+gap);
-      ctx.fillStyle=mutedC;ctx.textAlign="right";ctx.font=labelFont;
-      ctx.fillText(r.name+" ("+r.sizeMB+"MB)",left-6,y+rowH/2+4);
-      const x1=left+r.first*colW+3;
-      const x2=left+(r.last+1)*colW-3;
-      ctx.globalAlpha=0.85;ctx.fillStyle=r.color;
-      roundRect(ctx,x1,y,x2-x1,rowH,4);ctx.fill();
-      ctx.globalAlpha=1;
-      ctx.fillStyle="#fff";ctx.font=barFont;
-      ctx.textAlign="center";
-      ctx.fillText(r.name,(x1+x2)/2,y+rowH/2+4);
-    });
-  }
-
-  // VRAM counter
-  const totalMB=resources.reduce((s,r)=>s+r.sizeMB,0);
-  let usedMB;
-  if(aliasOn){
-    usedMB=info.blocks.reduce((s,block)=>s+block.reduce((m,j)=>Math.max(m,resources[j].sizeMB),0),0);
-  }else{
-    usedMB=totalMB;
-  }
-  const vramEl=document.getElementById("alias-vram");
-  const pct=Math.round((1-usedMB/totalMB)*100);
-  if(aliasOn&&pct>0){
-    vramEl.className="alias-vram saving";
-    vramEl.textContent="VRAM: "+usedMB+" MB (saved "+pct+"% vs "+totalMB+" MB)";
-  }else{
-    vramEl.className="alias-vram no-save";
-    vramEl.textContent="VRAM: "+usedMB+" MB (no aliasing)";
-  }
-}
-
-function roundRect(c,x,y,w,h,r){
-  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
-  c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
-  c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
-}
-
-window.aliasToggle=function(on){aliasOn=on;resizeCanvas();};
-window.aliasReset=function(){loadExample(curExIdx)};
-window.aliasSetExample=loadExample;
-
-// Compute canvas height based on current resource count
-function canvasHeight(){
-  var rows=resources?resources.length:7;
-  var rowH=28,gap=4,padTop=44,padBot=44;
-  return padTop+rows*(rowH+gap)+padBot;
-}
-
-// Logical dimensions (CSS pixels), updated by resizeCanvas
-var _logW=720,_logH=360;
-
-// Handle DPI scaling
-function resizeCanvas(){
-  _logH=canvasHeight();
-  var rect=canvas.getBoundingClientRect();
-  _logW=rect.width;
-  var dpr=window.devicePixelRatio||1;
-  canvas.width=_logW*dpr;
-  canvas.height=_logH*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  canvas.style.height=_logH+"px";
-  draw();
-}
-
-loadExample(0);
-window.addEventListener("resize",()=>requestAnimationFrame(resizeCanvas));
-
-// Re-draw on theme change (re-resolve colors for new theme)
-const themeObs=new MutationObserver(()=>{loadExample(curExIdx);});
-themeObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-})();
+control.addEventListener("change", render);
+render();
 </script>

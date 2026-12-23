@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Frame Graph: Build It"
 date: 2026-02-10
 lastmod: 2026-02-23
@@ -87,8 +87,6 @@ keywords: ["frame graph C++", "render graph implementation", "topological sort",
     </div>
   </a>
 </div>
-
----
 
 ## Architecture & API Decisions
 
@@ -431,8 +429,6 @@ Compiles and runs: the execute lambdas are stubs, but the scaffolding is real. E
   </div>
 </div>
 
----
-
 ## MVP v2: Dependencies & Barriers
 
 <div class="ds-callout ds-callout--info">
@@ -441,33 +437,29 @@ Compiles and runs: the execute lambdas are stubs, but the scaffolding is real. E
 
 Four steps in strict order, each one's output feeding the next:
 
-<div class="article-panel" data-keep-emoji="true" style="margin:.8em 0 1.2em;display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:0;align-items:stretch;overflow:hidden;">
-  <a href="#v2-versioning" style="padding:.7em .5em .5em;background:rgba(var(--ds-info-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-info-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-info-rgb),.05)'">
-    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 1</div>
-    <div style="font-size:1.2em;margin-bottom:.15em;">🔀</div>
-    <div style="font-weight:800;font-size:.85em;color:var(--ds-info-light);">Versioning</div>
-    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">reads/writes produce edges</div>
+<div class="article-panel build-steps" aria-label="Compiler steps" role="group">
+  <a href="#v2-versioning" style="--step-tone:var(--ds-info-light);">
+    <div class="build-step-number">STEP 1</div>
+    <div class="build-step-name">Versioning</div>
+    <div class="build-step-description">reads/writes produce edges</div>
   </a>
-  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
-  <a href="#v2-toposort" style="padding:.7em .5em .5em;background:rgba(var(--ds-code-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-code-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-code-rgb),.05)'">
-    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 2</div>
-    <div style="font-size:1.2em;margin-bottom:.15em;">📦</div>
-    <div style="font-weight:800;font-size:.85em;color:var(--ds-code-light);">Topo Sort</div>
-    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">edges become execution order</div>
+  <span class="decision-arrow" aria-hidden="true">→</span>
+  <a href="#v2-toposort" style="--step-tone:var(--ds-code-light);">
+    <div class="build-step-number">STEP 2</div>
+    <div class="build-step-name">Topo Sort</div>
+    <div class="build-step-description">edges become execution order</div>
   </a>
-  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
-  <a href="#v2-culling" style="padding:.7em .5em .5em;background:rgba(var(--ds-warn-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-warn-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-warn-rgb),.05)'">
-    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 3</div>
-    <div style="font-size:1.2em;margin-bottom:.15em;">✂</div>
-    <div style="font-weight:800;font-size:.85em;color:var(--ds-warn);">Pass Culling</div>
-    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">walk backward, kill dead passes</div>
+  <span class="decision-arrow" aria-hidden="true">→</span>
+  <a href="#v2-culling" style="--step-tone:var(--site-accent);">
+    <div class="build-step-number">STEP 3</div>
+    <div class="build-step-name">Pass Culling</div>
+    <div class="build-step-description">walk backward, kill dead passes</div>
   </a>
-  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
-  <a href="#v2-barriers" style="padding:.7em .5em .5em;background:rgba(var(--ds-danger-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-danger-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-danger-rgb),.05)'">
-    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 4</div>
-    <div style="font-size:1.2em;margin-bottom:.15em;">🚧</div>
-    <div style="font-weight:800;font-size:.85em;color:var(--ds-danger);">Barriers</div>
-    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">emit GPU state transitions</div>
+  <span class="decision-arrow" aria-hidden="true">→</span>
+  <a href="#v2-barriers" style="--step-tone:var(--diagram-danger);">
+    <div class="build-step-number">STEP 4</div>
+    <div class="build-step-name">Barriers</div>
+    <div class="build-step-description">emit GPU state transitions</div>
   </a>
 </div>
 
@@ -893,8 +885,6 @@ With the required state known, `recordTransition` compares it to the resource's 
 
 All four pieces (versioning, sorting, culling, barriers) compose into `Compile()`. Each step feeds the next: versioning creates edges, edges feed the sort, the sort enables culling, and the surviving sorted passes get precomputed barriers. `Execute()` is pure playback.
 
----
-
 ### Full v2 source
 
 <div class="ds-muted" style="margin:.6em 0;font-size:.84em;line-height:1.5">
@@ -906,8 +896,6 @@ All four pieces (versioning, sorting, culling, barriers) compose into `Compile()
 {{< include-code file="example_v2.cpp" lang="cpp" compile="true" deps="frame_graph_v2.h,frame_graph_v2.cpp" compact="true" >}}
 
 That's three of the four intro promises delivered (automatic ordering, barrier insertion, and dead-pass culling), plus a clean compile/execute split that v3 will extend. The only piece missing: resources still live for the entire frame. Version 3 fixes that with lifetime analysis and memory aliasing.
-
----
 
 ## MVP v3: Lifetimes & Aliasing
 
@@ -1254,15 +1242,11 @@ The aliasing barrier and alignment rules are the same ones covered in [Part I](/
 
 That wraps v3. Starting from v2's compile/execute split, we added lifetime analysis, a greedy free-list allocator, and aliasing-aware barrier insertion, the same architecture Frostbite described at GDC 2017, and the same approach UE5 uses today for every transient `FRDGTexture` created through `FRDGBuilder::CreateTexture`. The graph now owns the full lifecycle: declare virtual resources → analyze dependencies → pack physical memory → precompute every barrier → execute as pure playback.
 
----
-
 ### Full v3 source
 
 {{< include-code file="frame_graph_v3.h" lang="cpp" compact="true" >}}
 {{< include-code file="frame_graph_v3.cpp" lang="cpp" compact="true" >}}
 {{< include-code file="example_v3.cpp" lang="cpp" compile="true" deps="frame_graph_v3.h,frame_graph_v3.cpp" compact="true" >}}
-
----
 
 ### What the MVP delivers
 
@@ -1321,14 +1305,3 @@ The MVP runs everything on a single queue, issues barriers as immediate full-pip
 Both features plug directly into the `CompiledPlan` architecture: async compute adds a queue assignment per pass, and split barriers replace single `Barrier` entries with begin/end pairs. The graph's structure doesn't change, only the execution strategy does.
 
 [Part III: Beyond MVP](../frame-graph-advanced/) walks through both upgrades with code diffs against the v3 base we just built.
-
----
-
-<div class="ds-article-footer">
-  <a href="../frame-graph-theory/">
-    ← Previous: Part I: Theory
-  </a>
-  <a href="../frame-graph-advanced/">
-    Next: Part III: Beyond MVP →
-  </a>
-</div>

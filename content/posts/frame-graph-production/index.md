@@ -25,8 +25,6 @@ Production renderers operate at a different scale entirely. They run many passes
 
 This article cracks open **UE5's RDG** and **Frostbite's FrameGraph** to see how they bridge that gap, then maps out the concrete steps from MVP to production.
 
----
-
 ## Declare: Pass & Resource Registration
 
 Every engine starts the same way: passes declare what they read and write, resources are requested by description, and the graph accumulates edges. The differences are in *how* that declaration happens.
@@ -90,8 +88,6 @@ Frostbite's GDC 2017 talk described a similar split: a setup lambda declares rea
   <tr><td><strong>Rebuild</strong></td><td>Full rebuild every frame</td><td>UE5: hybrid (cached topology, invalidated on change or explicit engine events). Others: dynamic rebuild.</td></tr>
 </table>
 </div>
-
----
 
 ## Compile: The Graph Compiler at Scale
 
@@ -164,8 +160,6 @@ UE5 batches multiple resource transitions into a single API call rather than iss
 
 Diminishing returns on desktop. Modern drivers hide barrier latency internally. Biggest wins on expensive layout transitions (depth to shader-read) and console GPUs with more exposed pipeline control. Add last, and only if profiling shows barrier stalls.
 
----
-
 ## Execute: Recording & Submission
 
 After the compiler finishes, every decision has been made: pass order, memory layout, barrier placement, physical resource bindings. The execute phase just walks the plan and records GPU commands. No allocation happens here. That's all done during compile, which makes execute safe to parallelize and the compiled plan cacheable across frames. Here's where production engines scale beyond our MVP.
@@ -204,10 +198,7 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
 
 ### Debug & visualization
 
-<div class="article-panel" style="display:flex;align-items:flex-start;gap:.8em;padding:1em 1.2em;margin:1em 0">
-  <span style="font-size:1.4em;line-height:1">🔍</span>
-  <div style="font-size:.9em;line-height:1.55"><strong>RDG Insights.</strong> Enable via the Unreal editor to visualize the full pass graph, resource lifetimes, and barrier placement. Use <code>r.RDG.Debug</code> CVars for validation: <code>r.RDG.Debug.FlushGPU</code> serializes execution for debugging, <code>r.RDG.Debug.ExtendResourceLifetimes</code> disables aliasing to isolate corruption bugs. The frame is data. Export it, diff it, analyze offline.</div>
-</div>
+<p><strong>RDG Insights.</strong> Enable via the Unreal editor to visualize the full pass graph, resource lifetimes, and barrier placement. Use <code>r.RDG.Debug</code> CVars for validation: <code>r.RDG.Debug.FlushGPU</code> serializes execution for debugging, <code>r.RDG.Debug.ExtendResourceLifetimes</code> disables aliasing to isolate corruption bugs. The frame is data. Export it, diff it, analyze offline.</p>
 
 ### Navigating UE5 RDG
 
@@ -240,8 +231,6 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
   <div class="dl-item"><span class="dl-x">▸</span> <strong>Async compute is opt-in</strong>: Manual ERDGPassFlags::AsyncCompute tagging. The compiler handles fence insertion but doesn't discover async opportunities automatically</div>
 </div>
 
----
-
 ## Closing
 
 A render graph is not always the right answer. If your project has a fixed pipeline with 3–4 passes that will never change, the overhead of a graph compiler is wasted complexity. But the moment your renderer needs to *grow* (new passes, new platforms, new debug tools), the graph pays for itself in the first week.
@@ -251,8 +240,6 @@ Across these four articles, we covered the full arc: [Part I](/posts/frame-graph
 You can now open `FRDGBuilder` in UE5 and *read* it, not reverse-engineer it. You know what `AddPass` builds, how the transient allocator aliases memory, why `ERDGPassFlags::AsyncCompute` exists, and how the RDG boundary with legacy code works in practice.
 
 The point isn't that every project needs a render graph. The point is that if you understand how they work, you'll make a better decision about whether *yours* does.
-
----
 
 ## Resources
 
@@ -264,11 +251,3 @@ The point isn't that every project needs a render graph. The point is that if yo
 - **[Understanding Vulkan Synchronization: Khronos Blog](https://www.khronos.org/blog/understanding-vulkan-synchronization)**: Pipeline barriers, events, semaphores, fences, and timeline semaphores.
 - **[Using Resource Barriers: Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12)**: D3D12 transition, aliasing, UAV, and split barriers reference.
 - **[RenderPipelineShaders: GitHub (AMD)](https://github.com/GPUOpen-LibrariesAndSDKs/RenderPipelineShaders)**: Open-source render graph framework with automatic barriers and transient aliasing.
-
----
-
-<div class="ds-article-footer" style="justify-content:flex-start;">
-  <a href="../frame-graph-advanced/">
-    ← Previous: Part III: Beyond MVP
-  </a>
-</div>

@@ -1,23 +1,40 @@
-{{/* Illustrations accompany the article links, which provide their labels. */}}
+﻿{{/* Full Frame Graph covers. The link text supplies the accessible name. */}}
 {{ $id := . }}
-{{ $innerCtx := dict "id" $id }}
-
-{{/* ── Image map: slug → asset path for the shared image panel ── */}}
-{{ $imageMap := dict
-  "frame-graph-build-it"   "images/BuildItCode.png"
-  "frame-graph-production" "images/UnrealInsightRDG.png"
+{{ $covers := dict
+  "frame-graph-theory" (dict "label" "Learn It" "color" "#60A5FA")
+  "frame-graph-build-it" (dict "label" "Build It" "color" "#34D399" "image" "images/BuildItCode.png")
+  "frame-graph-advanced" (dict "label" "Beyond MVP" "color" "#F59E0B")
+  "frame-graph-production" (dict "label" "Scale Up" "color" "#FFD166" "image" "images/UnrealInsightRDG.png")
 }}
-{{ with index $imageMap $id }}
-  {{ $url := . | relURL }}
-  {{ with resources.Get . }}
-    {{ $url = .RelPermalink }}
+{{ with index $covers $id }}
+  {{ $cover := . }}
+  {{ $context := dict "id" $id }}
+  {{ with .image }}
+    {{ with resources.Get . }}
+      {{ $context = merge $context (dict "imageURL" .RelPermalink) }}
+    {{ end }}
   {{ end }}
-  {{ $innerCtx = merge $innerCtx (dict "imageURL" $url) }}
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720"
+       class="ds-thumbnail-svg" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="cover-base-{{ $id }}" x2="0" y2="1">
+        <stop stop-color="#181a23"/>
+        <stop offset="1" stop-color="#0d0e13"/>
+      </linearGradient>
+      <radialGradient id="cover-tint-{{ $id }}" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+                      gradientTransform="translate(155 32) scale(980 310)">
+        <stop stop-color="{{ $cover.color }}" stop-opacity=".20"/>
+        <stop offset=".52" stop-color="{{ $cover.color }}" stop-opacity=".07"/>
+        <stop offset="1" stop-color="{{ $cover.color }}" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1600" height="720" fill="url(#cover-base-{{ $id }})"/>
+    <rect width="1600" height="720" fill="url(#cover-tint-{{ $id }})"/>
+    <text x="54" y="84" fill="#f7faff" font-family="Inter,system-ui,sans-serif"
+          font-size="56" font-weight="780">FRAME GRAPH</text>
+    <text x="54" y="148" fill="{{ $cover.color }}" font-family="Inter,system-ui,sans-serif"
+          font-size="58" font-weight="760">{{ $cover.label }}</text>
+    <line x1="54" y1="206" x2="900" y2="206" stroke="#8590a3" stroke-opacity=".22" stroke-width="2"/>
+    {{ partial (printf "thumbnails/inner-%s.html" $id) $context }}
+  </svg>
 {{ end }}
-
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 210 1600 510" width="1600" height="510"
-     class="ds-thumbnail-svg" aria-hidden="true" focusable="false">
-  <rect x="0" y="210" width="1600" height="510" fill="var(--site-surface)"/>
-  {{ partial (printf "thumbnails/inner-%s.html" $id) $innerCtx }}
-</svg>

@@ -14,4 +14,7 @@ enableGitInfo = true
   series = "series"
 
 [outputs]
-  home = ["HTML", "RSS", "JSON"]
+home = ["HTML", "JSON"]
+section = ["HTML"]
+taxonomy = ["HTML"]
+term = ["HTML"]

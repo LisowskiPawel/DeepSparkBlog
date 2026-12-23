@@ -94,11 +94,10 @@
 /* Stats */
 .pipe-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:.4em;margin:.6em 0;font-size:.8em}
 .pipe-stat{padding:.45em .6em;border-radius:6px;text-align:center;font-weight:600;border:1px solid}
-.pipe-stat-val{font-size:1.2em;font-weight:700;display:block;margin-bottom:.05em}
-.pipe-stat-lbl{font-size:.82em;opacity:.7;font-weight:500}
+.pipe-stat-val{font-size:1.2em;font-weight:700;display:block;margin-bottom:.05em;color:var(--site-ink)}
+.pipe-stat-lbl{font-size:.82em;color:var(--site-muted);font-weight:500}
 
-.pipe-detail{font-size:.84em;line-height:1.65;margin:.5em 0;padding:.55em .8em;border-radius:.375rem;background:var(--color-neutral-100,#f5f5f5);min-height:1.4em;opacity:.75}
-:is(.dark,.scheme-congo) .pipe-detail{background:var(--color-neutral-900)}
+.pipe-detail{font-size:.84em;line-height:1.65;margin:.5em 0;padding:.55em .8em;border-radius:var(--site-radius);background:var(--site-bg);min-height:1.4em}
 
 /* Minimap node hover */
 #pipe-minimap .mm-node{cursor:pointer}
@@ -789,7 +788,7 @@ function renderStats(opts){
     lines.push("Toggle features above to see each compiler pass layer onto the graph.");
   } else {
     if(opts.topo)lines.push("<strong style='color:"+C.edge+"'>Topo Sort</strong> \u2014 circled numbers show execution order. Every dependency runs before its consumer.");
-    if(opts.cull)lines.push("<strong style='color:"+C.dead+"'>Culling</strong> \u2014 "+culledPasses+" dead pass"+(culledPasses!==1?"es":"")+" eliminated (hatched with \u2717). No path to the output node \u2192 removed.");
+    if(opts.cull)lines.push("<strong>Culling</strong> \u2014 "+culledPasses+" dead pass"+(culledPasses!==1?"es":"")+" eliminated (hatched with \u2717). No path to the output node \u2192 removed.");
     if(opts.barriers)lines.push("<strong style='color:"+C.barrier+"'>Barriers</strong> \u2014 "+cachedBarriers.length+" state transition"+(cachedBarriers.length!==1?"s":"")+" auto-inserted (red gates with count badges). Each marks a GPU resource state change.");
     if(opts.async)lines.push("<strong style='color:"+C.async+"'>Async</strong> \u2014 "+asyncPasses+" compute pass"+(asyncPasses!==1?"es":"")+" moved to the async queue (purple glow + ASYNC label). Orange F badges = GPU fences at cross-queue sync points.");
     if(opts.alias&&cachedAlias)lines.push("<strong style='color:var(--ds-teal)'>Aliasing</strong> \u2014 "+cachedAlias.totalRes+" virtual resources packed into "+cachedAlias.totalBlocks+" physical blocks ("+cachedAlias.saved+"% VRAM saved). Color bars on nodes show shared memory; the VRAM strip shows allocation.");

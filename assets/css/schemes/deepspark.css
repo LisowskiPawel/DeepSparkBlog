@@ -7,10 +7,11 @@
   --site-ink: rgb(var(--color-neutral));
   --site-copy: rgb(var(--color-neutral-200));
   --site-muted: rgb(var(--color-neutral-300));
-  --site-rule: #363337;
+  --site-rule: #343643;
   --site-accent: var(--ds-accent);
   --site-accent-hover: var(--ds-highlight);
   --site-accent-ink: #21160e;
+  --site-hero-seam: #0c0d13;
 
   --ds-orange:      rgb(var(--ds-orange-rgb));
   --ds-gold:        rgb(var(--ds-gold-rgb));
@@ -98,9 +99,9 @@
   --color-neutral-400: 141, 134, 139;
   --color-neutral-500: 103, 97, 103;
   --color-neutral-600: 68, 63, 68;
-  --color-neutral-700: 33, 31, 35;
-  --color-neutral-800: 22, 21, 24;
-  --color-neutral-900: 15, 14, 17;
+  --color-neutral-700: 28, 30, 39;
+  --color-neutral-800: 19, 20, 27;
+  --color-neutral-900: 11, 12, 17;
 
   /* Primary — copper */
   --color-primary-50: 255, 247, 235;

@@ -1,35 +1,49 @@
 {{ $labels := dict "github" "GitHub" "linkedin" "LinkedIn" }}
+{{ $profiles := dict }}
+{{ range site.Params.author.links }}
+  {{ $profiles = merge $profiles . }}
+{{ end }}
 <footer id="site-footer" class="print:hidden">
-  <div class="ft-wrap">
-    <div class="ft-brand">
-      <a class="ft-brand-name" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
-      <p>New articles on real-time rendering and GPU programming.</p>
-    </div>
-    <nav class="ft-cols" aria-label="Footer">
-      <div>
-        <div class="ft-col-label">Elsewhere</div>
-        <div class="ft-socials">
-          {{ range site.Params.author.links }}
-            {{ range $key, $url := . }}
-              {{ $label := index $labels $key }}
-              <a class="ft-social-icon" href="{{ $url }}" aria-label="{{ $label }}" title="{{ $label }}"><span aria-hidden="true">{{ partial "icon.html" $key }}</span></a>
-            {{ end }}
+  <div class="ft-intro">
+    <h2>Never miss a deep dive</h2>
+    <p>In-depth articles on real-time rendering and GPU programming.</p>
+    {{ with $profiles.linkedin }}
+      <a class="ft-follow" href="{{ . }}">
+        <span class="ft-icon" aria-hidden="true">{{ partial "icon.html" "linkedin" }}</span>
+        Follow on LinkedIn
+      </a>
+    {{ end }}
+  </div>
+  <nav class="ft-cols" aria-label="Footer">
+    <div>
+      <div class="ft-col-label">Socials</div>
+      <div class="ft-socials">
+        {{ range $key, $label := $labels }}
+          {{ with index $profiles $key }}
+            <a class="ft-social-icon" href="{{ . }}" aria-label="{{ $label }}" title="{{ $label }}">
+              <span class="ft-icon" aria-hidden="true">{{ partial "icon.html" $key }}</span>
+            </a>
           {{ end }}
-        </div>
+        {{ end }}
       </div>
-      <div>
-        <div class="ft-col-label">Contact</div>
-        <a href="{{ (site.GetPage "/contact").RelPermalink }}">Get in touch</a>
-      </div>
-      <div>
-        <div class="ft-col-label">Read</div>
-        <a href="{{ (site.GetPage "/posts/series/frame-graph").RelPermalink }}">Frame Graph Series</a>
-      </div>
-    </nav>
-    <div class="ft-bottom">
-      <p class="ft-copy">© {{ now.Year }} {{ site.Params.author.name }}</p>
-      <p class="ft-disclaimer">I write here in a personal capacity.</p>
     </div>
+    <div class="ft-contact">
+      <div class="ft-col-label">Contact</div>
+      <a class="ft-email" href="mailto:{{ site.Params.author.email }}">
+        <span class="ft-icon" aria-hidden="true">{{ partial "icon.html" "envelope" }}</span>
+        <span>{{ site.Params.author.email }}</span>
+      </a>
+    </div>
+    <div class="ft-resources">
+      <div class="ft-col-label">Resources</div>
+      <ul>
+        <li><a href="{{ (site.GetPage "/posts/series/frame-graph").RelPermalink }}">Frame Graph Series</a></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="ft-bottom">
+    <p>© {{ now.Year }} {{ site.Params.author.name }}</p>
+    <p>I write here in a personal capacity.</p>
   </div>
 </footer>
 {{ partial "extend-footer.html" . }}

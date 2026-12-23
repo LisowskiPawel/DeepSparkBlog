@@ -9,15 +9,14 @@
     <h2 class="sr-only" id="frame-graph-series">{{ .heading }}</h2>
   {{ end }}
   <ol class="ds-posts-series-list" role="list">
-    {{ range $index, $part := $parts.ByWeight }}
+    {{ range $part := $parts.ByWeight }}
       <li>
         <a class="ds-posts-series-link" href="{{ $part.RelPermalink }}">
-          <span class="ds-posts-series-number" aria-hidden="true">{{ printf "%02d" (add $index 1) }}</span>
+          {{ partial "thumbnails/render.html" $part.File.ContentBaseName }}
           <div class="ds-posts-series-copy">
             <h3>{{ $part.Title }}</h3>
             <p>{{ $part.Description }}</p>
           </div>
-          {{ partial "thumbnails/render.html" $part.File.ContentBaseName }}
         </a>
       </li>
     {{ end }}

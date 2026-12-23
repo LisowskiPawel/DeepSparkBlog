@@ -150,6 +150,8 @@ html.dark { color-scheme: dark; }
   position: absolute;
   inset: 100% 0 auto;
   display: grid;
+  max-block-size: calc(100dvh - var(--site-header-height));
+  overflow: auto;
   padding: .35rem var(--site-gutter) .65rem;
   background: var(--site-base);
   border-bottom: 1px solid var(--site-rule);
@@ -170,9 +172,10 @@ html.dark { color-scheme: dark; }
 }
 
 .site-search {
+  --search-top: clamp(1rem, 12svh, 7rem);
   width: min(38rem, calc(100% - 2rem));
-  max-height: min(42rem, calc(100dvh - 2rem));
-  margin: clamp(1rem, 12vh, 7rem) auto auto;
+  max-height: min(42rem, calc(100dvh - var(--search-top) - 1rem));
+  margin: var(--search-top) auto auto;
   padding: 0;
   overflow: auto;
   color: var(--site-ink);

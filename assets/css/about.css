@@ -61,7 +61,7 @@
 /* ── Portfolio grid: 2 featured + rest ──────────────────────── */
 .portfolio-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1rem, 2.2vw, 1.5rem);
 }
 @media (max-width: 600px) {
@@ -104,7 +104,7 @@
 /* Games showcase */
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1rem, 2.2vw, 1.5rem);
 }
 @media (max-width: 700px) {

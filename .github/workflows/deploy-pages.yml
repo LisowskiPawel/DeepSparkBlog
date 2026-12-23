@@ -58,6 +58,16 @@ jobs:
       - name: Check generated links and anchors
         run: python3 scripts/check-site-build.py public
 
+      - name: Check responsive layouts in Chromium, Firefox, and WebKit
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/responsive-venv"
+          python="$RUNNER_TEMP/responsive-venv/bin/python"
+          "$python" -m pip install playwright==1.66.1
+          "$python" -m playwright install --with-deps --only-shell chromium firefox webkit
+          "$python" scripts/check-responsive.py public --base-url "$PAGES_BASE_URL"
+
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

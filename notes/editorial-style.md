@@ -23,4 +23,10 @@
 - Pair each modifier with `section-surface` for a solid edge-to-edge background. Wrap major topics in `section.article-band`. Wrap each third-level heading and its content in `section.article-subsection`. Leave blank lines around the section tags so Markdown renders normally. Subsections use the chapter tone and a slightly lifted variation. Deeper headings use type and spacing. The global header, home hero, and footer carry the strongest shifts.
 - Preserve the original artwork and animation. Apply the interface palette to the surrounding layout and controls.
 
+## Responsive layout
+
+- Keep prose on the shared reading measure and let diagrams and code use the article column. Put horizontal scrolling on the individual table, code block, or diagram when it needs extra room.
+- Use `section-surface` for a full-width color change. For an immersive section that needs a full-width layout as well, use the shared `--site-bleed-width` so it fits the visible width on browsers with classic scrollbars.
+- Check new layouts in portrait and landscape, plus 16:9 and ultrawide. Keep the important controls visible at short heights and check what changes when the user resizes or rotates while interacting.
+
 The editorial check runs during the site build workflow. It catches decorative emoji, circled numerals, and stacked bold and italic in authored copy. The choice of emphasis and color still needs a visual review in context.

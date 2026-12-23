@@ -17,6 +17,8 @@ In Rider, open the `DeepSparkBlog` directory as its own project. Its Git mapping
 
 Build the production site with `hugo --minify --panicOnWarning`, then run `python scripts/check-site-build.py public` to verify local links and anchors. GitHub Pages serves the build from `main` via the deployment workflow. The live hostname is configured in Hugo, in `static/CNAME`, and in the GitHub Pages settings.
 
+The deployment workflow also checks the generated site in Chromium, Firefox, and WebKit at phone, landscape, tablet, laptop, 16:9 desktop, and ultrawide viewport sizes. To run the same check locally, install the Playwright version pinned in the workflow, run `python -m playwright install chromium firefox webkit`, then run `python scripts/check-responsive.py public`.
+
 ## Source
 
 Articles and their downloadable C++ examples live under `content/posts`. The site’s templates and assets live in `layouts` and `assets`. Blowfish is pinned as a Git submodule and retains its upstream license.

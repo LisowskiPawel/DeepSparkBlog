@@ -193,6 +193,25 @@ html {
 
 /* Widen the outer page container (theme default: max-w-7xl = 1280px).
    Using a large but finite value so margin:auto still centres the page. */
+:root {
+  --site-bleed-width: 100vw;
+  background-color: var(--site-bg);
+}
+
+@supports (width: 100cqi) {
+  :root {
+    container-type: inline-size;
+    --site-bleed-width: 100cqi;
+  }
+}
+
+.ds-hero,
+.ds-featured,
+#site-footer {
+  width: var(--site-bleed-width);
+  margin-inline-start: calc((100% - var(--site-bleed-width)) / 2);
+}
+
 body:has(.site-header) {
   max-width: calc(var(--site-wide-width) + 2 * var(--site-gutter));
   padding-inline: var(--site-gutter);
@@ -1378,10 +1397,9 @@ html.dark {
 .ds-hero {
   --hero-controls-offset: clamp(.85rem, 2.1vw, 1.75rem);
   position: relative;
-  width: 100vw;
-  margin-left: calc(-50vw + 50%);
   min-height: calc(100vh - var(--site-header-height));
-  min-height: calc(100dvh - var(--site-header-height));
+  min-height: calc(100svh - var(--site-header-height));
+  padding-block: calc(3rem + var(--hero-controls-offset));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1505,8 +1523,6 @@ html.dark {
 .ds-hero-scroll-hint:hover { color: var(--site-accent); }
 
 .ds-featured {
-  width: 100vw;
-  margin-left: calc(-50vw + 50%);
   padding-block: var(--site-page-space);
   padding-inline: var(--site-gutter);
   scroll-margin-top: var(--site-header-height);
@@ -1543,9 +1559,8 @@ html.dark {
 
 #site-footer {
   --footer-gutter: clamp(1.25rem, 2.2vw, 4rem);
+  --footer-content-gutter: max(var(--footer-gutter), (100% - 90rem) / 2);
   --footer-base: #090a0e;
-  width: 100vw;
-  margin-left: calc(-50vw + 50%);
   background:
     var(--site-section-seam),
     linear-gradient(180deg, var(--site-hero-seam), var(--site-base) 15%, var(--footer-base) 70%);
@@ -1591,7 +1606,7 @@ html.dark {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
   gap: 1.25rem;
-  padding: .8rem var(--footer-gutter) 1.3rem;
+  padding: .8rem var(--footer-content-gutter) 1.3rem;
 }
 
 .ft-cols:not(:has(.ft-contact)) {
@@ -1655,7 +1670,7 @@ html.dark {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: .35rem 1rem;
-  padding: .85rem var(--footer-gutter);
+  padding: .85rem var(--footer-content-gutter);
   border-top: 1px solid rgb(245 241 238 / .085);
   background: rgb(0 0 0 / .16);
   color: var(--site-muted);

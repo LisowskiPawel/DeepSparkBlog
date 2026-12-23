@@ -1,7 +1,7 @@
 /* Shared layout, navigation and reading UI */
 :root {
   --site-header-height: 3.75rem;
-  --site-gutter: clamp(1.25rem, 3vw, 2rem);
+  --site-gutter: clamp(min(1.25rem, 7vw), 3vw, 2rem);
   --site-content-width: 62rem;
   --site-wide-width: 70rem;
   --site-page-space: clamp(2.5rem, 6vw, 4.75rem);
@@ -81,6 +81,7 @@ html.dark { color-scheme: dark; }
   color: var(--site-ink);
   font-size: 1.125rem;
   font-weight: var(--site-title-weight);
+  line-height: 1.15;
   letter-spacing: -.025em;
 }
 
@@ -169,6 +170,13 @@ html.dark { color-scheme: dark; }
 @media (max-width: 46rem) {
   .site-desktop-nav { display: none; }
   .site-mobile-menu { display: block; }
+}
+
+@container (max-width: 18rem) {
+  .site-nav, .site-nav-actions { gap: .4rem; }
+  .site-brand { gap: .3rem; }
+  .site-nav .site-icon-button { inline-size: 44px; block-size: 44px; }
+  .site-brand .header-icon { flex: 0 0 auto; width: 24px; height: 24px; }
 }
 
 .site-search {

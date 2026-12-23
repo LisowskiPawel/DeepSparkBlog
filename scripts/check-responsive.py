@@ -12,7 +12,19 @@ from playwright.sync_api import expect, sync_playwright
 
 
 BROWSERS = ("chromium", "firefox", "webkit")
-VIEWPORTS = ((320, 568), (667, 375), (768, 1024), (1366, 768), (1920, 1080), (3440, 1440), (5120, 1440))
+VIEWPORTS = (
+    (320, 568, 100),
+    (320, 568, 200),
+    (568, 250, 100),
+    (667, 375, 100),
+    (768, 1024, 100),
+    (1080, 1920, 100),
+    (1366, 768, 100),
+    (1920, 1080, 100),
+    (3440, 1440, 100),
+    (3840, 2160, 100),
+    (5120, 1440, 100),
+)
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
@@ -43,14 +55,16 @@ def responsive_check(browser, origin, paths, home):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
     try:
-        for width, height in VIEWPORTS:
+        for width, height, text_size in VIEWPORTS:
             page.set_viewport_size({"width": width, "height": height})
             for path in paths:
-                context = f"{browser.browser_type.name} {width}×{height} {path}"
+                context = f"{browser.browser_type.name} {width}×{height} at {text_size}% text {path}"
                 response = page.goto(origin + path, wait_until="domcontentloaded")
                 if not response or not (response.ok or response.status == 304):
                     raise RuntimeError(f"{context}: could not load the generated page")
 
+                if text_size != 100:
+                    page.add_style_tag(content=f":root {{ font-size: {text_size}%; }}")
                 page.evaluate("document.fonts.ready")
                 dimensions = page.evaluate("""() => {
                     const root = document.documentElement;
@@ -70,6 +84,8 @@ def responsive_check(browser, origin, paths, home):
                     hint = page.locator(".ds-hero-scroll-hint").bounding_box()
                     if not content or not hint or hint["y"] - content["y"] - content["height"] < 12:
                         raise RuntimeError(f"{context}: the hero controls overlap")
+                    if height <= 375 and content["y"] + content["height"] > height:
+                        raise RuntimeError(f"{context}: the hero actions are below the visible screen")
 
                 if height <= 375 and path == home:
                     page.get_by_role("button", name="Search", exact=True).click()
@@ -79,7 +95,7 @@ def responsive_check(browser, origin, paths, home):
                         raise RuntimeError(f"{context}: search extends beyond the visible screen")
                     page.keyboard.press("Escape")
 
-            print(f"{browser.browser_type.name} {width}x{height}: checked {len(paths)} routes", flush=True)
+            print(f"{browser.browser_type.name} {width}x{height} at {text_size}% text: checked {len(paths)} routes", flush=True)
 
         if home + "about/" in paths:
             preview_check(page, origin + home + "about/")

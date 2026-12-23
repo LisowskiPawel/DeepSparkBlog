@@ -1,5 +1,5 @@
-.async-chart{padding:.65rem;border-radius:var(--site-radius);background:var(--site-bg)}
-.article-content .async-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.45rem 1rem}
+.async-chart{min-inline-size:15rem;padding:.65rem;border-radius:var(--site-radius);background:var(--site-bg)}
+.article-content .async-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));align-items:start;gap:.45rem 1rem}
 .async-row{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.45rem}
 .async-row+.async-row{margin-top:.4rem}
 .async-lane{color:var(--site-muted);font-size:.82rem;font-weight:650}

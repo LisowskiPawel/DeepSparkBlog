@@ -2,31 +2,30 @@
 {{ $title := .Get "title" | default "Diff" }}
 {{ $collapsed := eq (.Get "collapsed") "true" }}
 {{ $collapsible := eq (.Get "collapsible") "true" }}
-{{ $lineCount := len (split .Inner "\n") }}
+{{ $raw := replaceRE "^\r?\n|\r?\n$" "" .Inner }}
+{{ $lines := split $raw "\n" }}
 
 {{ if or $collapsed $collapsible }}
 <details class="code-diff-collapsible"{{ if $collapsible }} open{{ end }}>
   <summary class="code-diff-summary">
     <span class="code-diff-summary__title">{{ $title }}</span>
-    <span class="code-diff-summary__meta">{{ $lineCount }} lines — click to {{ if $collapsible }}collapse{{ else }}expand{{ end }}</span>
+    <span class="code-diff-summary__meta">{{ len $lines }} lines</span>
   </summary>
 {{ end }}
 <div class="code-diff">
   <div class="cd-title">{{ $title }}</div>
-  {{- $raw := .Inner -}}
-  {{- $lines := split $raw "\n" -}}
-  <pre class="cd-pre">
+  <pre class="cd-pre" tabindex="0" role="region" aria-label="Code changes: {{ $title }}">
     {{- range $lines -}}
       {{- if hasPrefix . "+" -}}
         {{- $code := strings.TrimPrefix "+" . -}}
-        <div class="cd-line cd-add"><span class="cd-gutter">+</span><span class="cd-code">{{ $code }}</span></div>
+        <span class="cd-line cd-add"><span class="cd-gutter">+</span><span class="cd-code">{{ $code }}</span></span>
       {{- else if hasPrefix . "-" -}}
         {{- $code := strings.TrimPrefix "-" . -}}
-        <div class="cd-line cd-remove"><span class="cd-gutter">&minus;</span><span class="cd-code">{{ $code }}</span></div>
+        <span class="cd-line cd-remove"><span class="cd-gutter">&minus;</span><span class="cd-code">{{ $code }}</span></span>
       {{- else if hasPrefix . "@" -}}
-        <div class="cd-line" style="color:var(--ds-code-light);font-weight:600"><span class="cd-gutter"></span><span class="cd-code">{{ . }}</span></div>
+        <span class="cd-line" style="color:var(--ds-code-light);font-weight:600"><span class="cd-gutter"></span><span class="cd-code">{{ . }}</span></span>
       {{- else -}}
-        <div class="cd-line cd-context"><span class="cd-gutter"></span><span class="cd-code">{{ . }}</span></div>
+        <span class="cd-line cd-context"><span class="cd-gutter"></span><span class="cd-code">{{ . }}</span></span>
       {{- end -}}
     {{- end -}}
   </pre>

@@ -3,11 +3,14 @@
   {{ $otherPages := complement $seriesPages .RegularPages }}
   <div class="site-editorial site-archive">
     <header class="site-section-heading{{ if eq .Path "/posts" }} site-archive-intro{{ end }}">
-      <h1>{{ .Title }}</h1>
+      <h1 id="archive-title">{{ .Title }}</h1>
       <p>{{ .Description }}</p>
     </header>
-    {{ $showSeriesIntro := ne .Path "/posts/series/frame-graph" }}
-    {{ partial "frame-graph-series.html" (dict "heading" (cond $showSeriesIntro "Frame Graph Series" "The four articles") "showIntro" $showSeriesIntro) }}
+    {{ if eq .Path "/posts/series/frame-graph" }}
+      {{ partial "frame-graph-series.html" (dict "headingID" "archive-title" "cardLevel" 2) }}
+    {{ else }}
+      {{ partial "frame-graph-series.html" (dict "heading" "Frame Graph Series" "showIntro" true) }}
+    {{ end }}
     {{ with $otherPages }}
       <section class="site-series" aria-labelledby="other-posts">
         <div class="site-section-heading"><h2 id="other-posts">More articles</h2></div>

@@ -1,8 +1,11 @@
-.about-band {
+.about-page {
+  --about-section-gap: clamp(2.6rem, 5vw, 4.25rem);
+  padding-bottom: var(--site-page-space);
+}
+
+.about-page .about-band {
   max-width: var(--site-content-width);
-  margin-inline: auto;
-  padding-block: clamp(1.75rem, 4vw, 3rem);
-  border-top: 1px solid var(--site-rule);
+  margin: var(--about-section-gap) auto 0;
 }
 
 .about-band h2 {
@@ -20,7 +23,7 @@
   align-items: center;
   max-width: var(--site-content-width);
   margin: 0 auto;
-  padding-block: clamp(2.2rem, 5vw, 4rem);
+  padding-top: var(--site-page-space);
   line-height: 1.7;
 }
 .about-hero-text { min-width: 0; }
@@ -60,7 +63,7 @@
 @media (max-width: 600px) {
   .portfolio-grid { grid-template-columns: 1fr; }
 }
-.portfolio-item { position: relative; min-width: 0; }
+.portfolio-item { min-width: 0; }
 .portfolio-card img {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -178,18 +181,17 @@
 }
 
 .pf-preview-button {
-  position: absolute;
-  top: .8rem;
-  left: .8rem;
-  background: color-mix(in srgb, var(--site-base) 82%, transparent);
-  backdrop-filter: blur(8px);
-  color: var(--site-ink);
+  justify-content: flex-start;
+  min-inline-size: 8.5rem;
+  min-block-size: 2rem;
+  margin-bottom: .35rem;
+  background: var(--site-surface);
 }
 
 article:has(.about-page) #single_header { display: none; }
 article:has(.about-page) > section > div { width: 100%; max-width: none; }
 .article-content:has(.about-page) { margin-bottom: 0; }
-.about-page :is(.about-hero,.about-band) { margin-top: 0; }
+.about-page .about-hero { margin-top: 0; }
 .about-band h2 { padding-block: 0; border-top: 0; }
 .about-page :is(.game-card,.portfolio-card,.talk-card) img { margin: 0; }
 .about-page .pf-slide:not([src]) { visibility: hidden; }

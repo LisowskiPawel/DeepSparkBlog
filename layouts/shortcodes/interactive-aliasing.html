@@ -200,7 +200,7 @@ function render() {
     element.classList.toggle("alias-row-unused", !block);
     track.replaceChildren();
     label.textContent = control.checked && block ? `Block ${index + 1}` : resources[index].name;
-    allocation.textContent = block ? `${blockSize(block)} MB` : `${resources[index].size} MB freed`;
+    allocation.textContent = block ? `${blockSize(block)} MB` : `${resources[index].size} MB avoided`;
     const shared = (block?.length ?? 0) > 1;
     element.classList.toggle("alias-row-shared", shared);
     if (shared) element.style.setProperty("--alias-shared-tone", tones[index % tones.length]);
@@ -216,7 +216,7 @@ function render() {
   other.removeAttribute("aria-current");
   active.setAttribute("aria-current", "true");
   reason.textContent = control.checked
-    ? "Eight resources fit in five blocks. Follow each shared row to see when the next resource takes over."
+    ? "Eight resources fit in five blocks. The last three rows show the dedicated allocations avoided."
     : "Every transient resource has its own block.";
 }
 

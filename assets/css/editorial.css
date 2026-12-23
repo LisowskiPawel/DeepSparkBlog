@@ -328,7 +328,7 @@ html.dark { color-scheme: dark; }
   padding: clamp(.9rem, 2vw, 1.2rem);
 }
 
-.ds-posts-series-copy h3 {
+.ds-posts-series-copy :is(h2, h3) {
   margin: 0;
   color: var(--site-ink);
   font-size: var(--site-item-size);
@@ -349,7 +349,7 @@ html.dark { color-scheme: dark; }
   background-color: var(--site-surface-active);
 }
 
-.ds-posts-series-link:is(:hover, :focus-visible) h3 {
+.ds-posts-series-link:is(:hover, :focus-visible) :is(h2, h3) {
   color: var(--site-accent);
   text-decoration: underline;
   text-underline-offset: .19em;

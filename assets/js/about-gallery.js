@@ -30,30 +30,41 @@
   }
 
   document.querySelectorAll(".pf-preview-button").forEach((button) => {
-    const image = button.parentElement.querySelector(".pf-gif-poster");
+    const image = document.getElementById(button.getAttribute("aria-controls"));
+    if (!image) return;
     const poster = image.src;
+    const title = button.parentElement.querySelector("h3").textContent;
+    let playing = false;
+    function setAction(label) {
+      button.textContent = label;
+      button.setAttribute("aria-label", `${label}: ${title}`);
+    }
+
     button.hidden = false;
     button.addEventListener("click", async () => {
-      if (button.getAttribute("aria-pressed") === "true") {
+      if (button.hasAttribute("aria-busy")) return;
+      if (playing) {
         image.src = poster;
-        button.setAttribute("aria-pressed", "false");
-        button.textContent = "Play preview";
+        playing = false;
+        setAction("Play preview");
         return;
       }
 
-      button.disabled = true;
-      button.textContent = "Loading preview…";
+      button.setAttribute("aria-busy", "true");
+      button.setAttribute("aria-disabled", "true");
+      setAction("Loading preview…");
       const animation = new Image();
       animation.src = button.dataset.animation;
       try {
         await animation.decode();
         image.src = animation.src;
-        button.setAttribute("aria-pressed", "true");
-        button.textContent = "Stop preview";
+        playing = true;
+        setAction("Stop preview");
       } catch {
-        button.textContent = "Retry preview";
+        setAction("Retry preview");
       } finally {
-        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.removeAttribute("aria-disabled");
       }
     });
   });

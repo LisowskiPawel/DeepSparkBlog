@@ -1,12 +1,13 @@
 {{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
-<section class="ds-posts-series" aria-labelledby="frame-graph-series">
+{{ $headingID := .headingID | default "frame-graph-series" }}
+<section class="ds-posts-series"{{ if .headingID }} id="frame-graph-series"{{ else }} aria-labelledby="{{ $headingID }}"{{ end }}>
   {{ if .showIntro }}
     <header class="ds-posts-series-heading">
-      <h2 id="frame-graph-series">{{ .heading }}</h2>
+      <h2 id="{{ $headingID }}">{{ .heading }}</h2>
       <p>Four articles on graph design, a runnable C++ model, async compute, and what changes in Unreal Engine.</p>
     </header>
-  {{ else }}
-    <h2 class="sr-only" id="frame-graph-series">{{ .heading }}</h2>
+  {{ else if not .headingID }}
+    <h2 class="sr-only" id="{{ $headingID }}">{{ .heading }}</h2>
   {{ end }}
   <ol class="ds-posts-series-list" role="list">
     {{ range $part := $parts.ByWeight }}
@@ -14,7 +15,11 @@
         <a class="ds-posts-series-link" href="{{ $part.RelPermalink }}">
           {{ partial "thumbnails/render.html" $part.File.ContentBaseName }}
           <div class="ds-posts-series-copy">
-            <h3>{{ $part.Title }}</h3>
+            {{ if eq $.cardLevel 2 }}
+              <h2>{{ $part.Title }}</h2>
+            {{ else }}
+              <h3>{{ $part.Title }}</h3>
+            {{ end }}
             <p>{{ $part.Description }}</p>
           </div>
         </a>

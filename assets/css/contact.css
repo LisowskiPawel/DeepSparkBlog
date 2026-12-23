@@ -19,7 +19,7 @@ article:has(.contact-hero) > section > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: clamp(1.75rem, 5vw, 4rem);
+  gap: clamp(1.25rem, 5vw, 4rem);
   max-width: var(--site-content-width);
   margin-inline: auto;
   padding-block: var(--site-page-space);
@@ -43,13 +43,16 @@ article:has(.contact-hero) > section > div {
 }
 
 .contact-email-card {
-  display: flex;
+  display: inline-flex;
+  justify-self: start;
+  max-inline-size: 100%;
   align-items: center;
-  gap: .8rem;
-  padding: 1rem;
+  gap: .65rem;
+  min-block-size: 2.75rem;
+  padding: .7rem 1rem;
   border-radius: var(--site-radius);
-  background: var(--site-surface);
-  color: var(--site-ink);
+  background: var(--site-accent);
+  color: var(--site-accent-ink);
   font-size: var(--site-body-size);
   font-weight: var(--site-section-weight);
   text-decoration: none;
@@ -57,9 +60,8 @@ article:has(.contact-hero) > section > div {
   transition: background-color var(--site-transition), color var(--site-transition);
 }
 
-.contact-email-card:hover {
-  color: var(--site-accent);
-  background-color: var(--site-surface-active);
+.contact-email-card:is(:hover, :focus-visible) {
+  background-color: var(--site-accent-hover);
 }
 
 .contact-email-card-icon {
@@ -67,7 +69,6 @@ article:has(.contact-hero) > section > div {
   place-items: center;
   flex: 0 0 1.45rem;
   height: 1.45rem;
-  color: var(--site-accent);
 }
 
 .contact-email-card-icon svg { width: 1.1rem; height: 1.1rem; }

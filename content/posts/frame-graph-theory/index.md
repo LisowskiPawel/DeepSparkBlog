@@ -384,7 +384,7 @@ The sorted order tells the compiler exactly when each resource is first written 
 
 Without aliasing, every transient texture gets its own allocation for the entire frame, even if it's only alive for 2–3 passes. With aliasing, a GBuffer that's done by pass 3 and a bloom buffer that starts at pass 4 can sit in the same memory. Savings depend on the pass lifetimes and the allocator’s compatibility rules.
 
-<div class="ext-ref"><a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">Frostbite / Battlefield 1 — GDC 2017</a> — reported exactly this savings from graph-driven transient aliasing in production</div>
+<div class="ext-ref"><a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">Frostbite / Battlefield 1 — GDC 2017</a> — a production reference for graph-driven transient aliasing</div>
 
 The allocator works in two passes: first, walk the sorted pass list and record each transient resource's first write and last read. Then scan resources in order of first-use. For each one, check if an existing heap block is free (its previous occupant has finished). If so, reuse it. If not, allocate a new block.
 

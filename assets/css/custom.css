@@ -1610,6 +1610,10 @@ html.dark {
   padding: .8rem var(--footer-gutter) 1.3rem;
 }
 
+.ft-cols:not(:has(.ft-contact)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .ft-col-label {
   margin-bottom: .35rem;
   color: var(--site-muted);
@@ -1685,6 +1689,11 @@ html.dark {
     grid-column: 1 / -1;
     text-align: start;
   }
+  .ft-cols:not(:has(.ft-contact)) .ft-resources {
+    grid-column: auto;
+    text-align: end;
+  }
+  .ft-cols:not(:has(.ft-contact)) .ft-resources ul { justify-content: flex-end; }
   .ft-resources ul {
     display: flex;
     flex-wrap: wrap;
@@ -1719,6 +1728,7 @@ html.dark {
   white-space: pre;
   overflow: auto;
 }
+.code-diff .cd-pre:focus-visible { outline-offset: -2px; }
 .code-diff .cd-line {
   display: flex;
   white-space: pre;

@@ -27,6 +27,7 @@
         {{ end }}
       </div>
     </div>
+    {{ if not (.HasShortcode "contact-email") }}
     <div class="ft-contact">
       <div class="ft-col-label">Contact</div>
       <a class="ft-email" href="mailto:{{ site.Params.author.email }}">
@@ -34,6 +35,7 @@
         <span>{{ site.Params.author.email }}</span>
       </a>
     </div>
+    {{ end }}
     <div class="ft-resources">
       <div class="ft-col-label">Resources</div>
       <ul>

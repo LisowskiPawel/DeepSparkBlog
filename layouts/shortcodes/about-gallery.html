@@ -35,11 +35,11 @@
     <div class="about-band-inner">
       <h2 id="rendering-work">Rendering work</h2>
       <div class="portfolio-grid">
-        {{ range $portfolio.projects }}
+        {{ range $index, $project := $portfolio.projects }}
           <div class="portfolio-item">
             <a class="portfolio-card" href="{{ .link }}">
               {{ with .poster }}
-                <img class="pf-gif-poster" src="{{ . | relURL }}" alt="" loading="lazy" decoding="async">
+                <img class="pf-gif-poster" id="project-preview-{{ $index }}" src="{{ . | relURL }}" alt="" loading="lazy" decoding="async">
               {{ else }}
                 <div class="pf-slides">
                   {{ range $index, $image := .images }}
@@ -53,7 +53,8 @@
               </div>
             </a>
             {{ with .animation }}
-              <button type="button" class="site-control pf-preview-button" data-animation="{{ . | relURL }}" aria-pressed="false" hidden>Play preview</button>
+              <button type="button" class="site-control pf-preview-button" data-animation="{{ . | relURL }}"
+                aria-controls="project-preview-{{ $index }}" aria-label="Play preview: {{ $project.title }}" hidden>Play preview</button>
             {{ end }}
           </div>
         {{ end }}

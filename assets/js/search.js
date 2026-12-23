@@ -7,8 +7,10 @@
   const status = dialog.querySelector("#search-status");
   const results = dialog.querySelector("#search-results");
   const mobileMenu = document.querySelector(".site-mobile-menu");
+  const menuButton = mobileMenu?.querySelector("summary");
   let searchIndex;
   let previousFocus;
+  let searchVersion = 0;
 
   function getIndex() {
     searchIndex ??= fetch(dialog.dataset.index)
@@ -35,11 +37,16 @@
   function show(trigger) {
     if (dialog.open) return;
     if (mobileMenu) mobileMenu.open = false;
-    previousFocus = trigger === document.body ? button : trigger;
+    previousFocus = mobileMenu?.contains(trigger) ? menuButton : trigger === document.body ? button : trigger;
+    searchVersion++;
+    input.value = "";
+    status.textContent = "";
+    results.replaceChildren();
     dialog.showModal();
   }
 
   async function renderResults() {
+    const version = ++searchVersion;
     const query = input.value.trim();
     results.replaceChildren();
     status.textContent = "";
@@ -48,7 +55,7 @@
     status.textContent = "Searching…";
     try {
       const index = await getIndex();
-      if (!dialog.open || input.value.trim() !== query) return;
+      if (!dialog.open || version !== searchVersion) return;
 
       const matches = index.search(query, { limit: 10 });
       status.textContent = matches.length
@@ -71,7 +78,7 @@
         results.append(row);
       }
     } catch {
-      if (dialog.open && input.value.trim() === query) {
+      if (dialog.open && version === searchVersion) {
         status.textContent = "Search is unavailable. Try again or browse Articles.";
       }
     }
@@ -80,22 +87,29 @@
   button.addEventListener("click", () => show(button));
   input.addEventListener("input", renderResults);
   dialog.addEventListener("close", () => {
-    input.value = "";
-    status.textContent = "";
-    results.replaceChildren();
-    previousFocus?.focus();
+    if (dialog.open) return;
+    searchVersion++;
+    previousFocus?.focus({ preventScroll: true });
   });
 
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
 
+  document.addEventListener("click", (event) => {
+    if (mobileMenu?.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 
-    if (event.key === "Escape" && dialog.open) {
+    if (event.key === "Escape" && (dialog.open || mobileMenu?.open)) {
       event.preventDefault();
-      dialog.close();
+      if (dialog.open) dialog.close();
+      else {
+        mobileMenu.open = false;
+        menuButton.focus();
+      }
       return;
     }
 

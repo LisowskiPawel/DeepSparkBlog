@@ -201,12 +201,8 @@ body:has(.site-header) {
 /* Widen article header (theme default: max-w-prose → 65ch) */
 #single_header {
   max-width: 96rem !important;
-  padding-block: clamp(1.35rem, 3.5vw, 2.8rem) .65rem;
-  margin-bottom: 1rem;
-}
-#single_header:has(+ section .site-series-label) {
-  margin-top: 0;
-  padding-top: clamp(2rem, 4vw, 3.8rem);
+  padding-block: clamp(2rem, 4vw, 3.8rem) .65rem;
+  margin-block: 0 1rem;
 }
 
 #single_header h1 {
@@ -285,12 +281,12 @@ section.prose > div.max-w-prose {
 
 .section-surface,
 .article-subsection:nth-child(odd of .article-subsection),
-#single_header:has(+ section .site-series-label) {
+#single_header {
   border-image: linear-gradient(var(--section-bg), var(--section-bg)) 0 fill / 0 / 0 100vmax;
 }
 
 .section-surface--chapter,
-#single_header:has(+ section .site-series-label) { --section-bg: var(--site-chapter-bg); }
+#single_header { --section-bg: var(--site-chapter-bg); }
 .section-surface--example { --section-bg: var(--site-topic-bg); }
 .section-surface--reference { --section-bg: var(--site-detail-bg); }
 
@@ -1538,6 +1534,8 @@ html.dark {
   font-size: var(--site-body-size);
   text-align: center;
 }
+
+.ds-featured-heading + .ds-posts-series-list { margin-top: 1.75rem; }
 
 @media (max-width: 600px) {
   .ds-hero-content { padding-inline: var(--site-gutter); }

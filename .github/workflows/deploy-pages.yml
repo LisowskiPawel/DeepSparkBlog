@@ -55,6 +55,9 @@ jobs:
             hugo --minify --panicOnWarning
           fi
 
+      - name: Check generated links and anchors
+        run: python3 scripts/check-site-build.py public
+
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -1,0 +1,7 @@
+<section class="ds-posts-series" aria-labelledby="{{ .Data.Term | urlize }}-series">
+  <header class="ds-posts-series-heading">
+    <h2 id="{{ .Data.Term | urlize }}-series">{{ .Title }}</h2>
+    {{ with .Description }}<p>{{ . }}</p>{{ end }}
+  </header>
+  {{ partial "articles/cards.html" (dict "pages" .RegularPages.ByWeight "headingLevel" 3) }}
+</section>

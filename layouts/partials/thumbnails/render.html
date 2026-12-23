@@ -1,17 +1,15 @@
-﻿{{/* Full Frame Graph covers. The link text supplies the accessible name. */}}
-{{ $id := . }}
-{{ $covers := dict
-  "frame-graph-theory" (dict "label" "Learn It" "color" "#60A5FA")
-  "frame-graph-build-it" (dict "label" "Build It" "color" "#34D399" "image" "images/BuildItCode.png")
-  "frame-graph-advanced" (dict "label" "Beyond MVP" "color" "#F59E0B")
-  "frame-graph-production" (dict "label" "Scale Up" "color" "#FFD166" "image" "images/UnrealInsightRDG.png")
-}}
-{{ with index $covers $id }}
+{{/* Card titles supply the accessible link name. Covers are decorative. */}}
+{{ with .Params.coverArt }}
+  {{ $id := .template }}
+  {{ $heading := $.Title }}
+  {{ range first 1 ($.GetTerms "series") }}{{ $heading = .Params.coverHeading | default .Title }}{{ end }}
   {{ $cover := . }}
   {{ $context := dict "id" $id }}
   {{ with .image }}
     {{ with resources.Get . }}
       {{ $context = merge $context (dict "imageURL" .RelPermalink) }}
+    {{ else }}
+      {{ errorf "%s: missing cover asset %s" $.Path $cover.image }}
     {{ end }}
   {{ end }}
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720"
@@ -31,10 +29,14 @@
     <rect width="1600" height="720" fill="url(#cover-base-{{ $id }})"/>
     <rect width="1600" height="720" fill="url(#cover-tint-{{ $id }})"/>
     <text x="54" y="84" fill="#f7faff" font-family="Inter,system-ui,sans-serif"
-          font-size="56" font-weight="780">FRAME GRAPH</text>
+          font-size="56" font-weight="780">{{ upper $heading }}</text>
     <text x="54" y="148" fill="{{ $cover.color }}" font-family="Inter,system-ui,sans-serif"
           font-size="58" font-weight="760">{{ $cover.label }}</text>
     <line x1="54" y1="206" x2="900" y2="206" stroke="#8590a3" stroke-opacity=".22" stroke-width="2"/>
     {{ partial (printf "thumbnails/inner-%s.html" $id) $context }}
   </svg>
+{{ else }}
+  {{ with .Resources.GetMatch "cover.*" }}
+    <img class="article-card-cover" src="{{ .RelPermalink }}" width="1600" height="720" alt="" decoding="async" loading="lazy">
+  {{ end }}
 {{ end }}

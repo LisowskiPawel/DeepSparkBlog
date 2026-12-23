@@ -30,10 +30,21 @@
 {{ $particles = $particles | resources.Minify | resources.Fingerprint (.Site.Params.fingerprintAlgorithm | default "sha512") }}
 <script defer src="{{ $particles.RelPermalink }}" integrity="{{ $particles.Data.Integrity }}"></script>
 
+{{ $featured := where (where site.RegularPages "Section" "posts") "Params.featured" true }}
+{{ $description := "" }}
+{{ if not $featured }}
+  {{ with site.Params.featuredSeries }}
+    {{ with site.GetPage (printf "/series/%s" .) }}
+      {{ $featured = .RegularPages.ByWeight }}
+      {{ $description = .Params.featuredDescription | default .Description }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ if not $featured }}{{ $featured = first 4 ((where site.RegularPages "Section" "posts").ByDate.Reverse) }}{{ end }}
 <section class="ds-featured" id="featured" aria-labelledby="featured-heading">
   <div class="ds-featured-inner">
     <h2 class="ds-featured-heading" id="featured-heading">Featured Posts</h2>
-    <p class="ds-featured-sub">A four-part series on frame graph architecture</p>
-    {{ partial "frame-graph-series.html" (dict "headingID" "featured-heading") }}
+    {{ with $description }}<p class="ds-featured-sub">{{ . }}</p>{{ end }}
+    {{ partial "articles/cards.html" (dict "pages" $featured "headingLevel" 3) }}
   </div>
 </section>

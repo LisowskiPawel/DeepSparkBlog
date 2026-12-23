@@ -13,6 +13,14 @@
   <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
 {{ end }}
 {{ if or (.HasShortcode "interactive-dag") (.HasShortcode "interactive-toposort") }}
-  {{ $graphs := resources.Get "js/frame-graph-demos.js" | resources.Minify | resources.Fingerprint }}
+  {{ $graphs := resources.Get "js/demos/dependency-graph.js" | resources.Minify | resources.Fingerprint }}
   <script type="module" src="{{ $graphs.RelPermalink }}" integrity="{{ $graphs.Data.Integrity }}"></script>
+{{ end }}
+{{ range slice "aliasing" "async" "barriers" "full-pipeline" }}
+  {{ if $.HasShortcode (printf "interactive-%s" .) }}
+    {{ $styles := resources.Get (printf "css/demos/%s.css" .) | resources.Minify | resources.Fingerprint }}
+    {{ $script := resources.Get (printf "js/demos/%s.js" .) | resources.Minify | resources.Fingerprint }}
+    <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
+    <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
+  {{ end }}
 {{ end }}

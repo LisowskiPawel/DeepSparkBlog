@@ -1,0 +1,17 @@
+<ol class="ds-posts-series-list" role="list">
+  {{ range .pages }}
+    <li>
+      <a class="ds-posts-series-link" href="{{ .RelPermalink }}">
+        {{ partial "thumbnails/render.html" . }}
+        <div class="ds-posts-series-copy">
+          {{ if eq $.headingLevel 2 }}
+            <h2>{{ .Title }}{{ if .Draft }} <small>(draft)</small>{{ end }}</h2>
+          {{ else }}
+            <h3>{{ .Title }}{{ if .Draft }} <small>(draft)</small>{{ end }}</h3>
+          {{ end }}
+          {{ with .Description }}<p>{{ . }}</p>{{ end }}
+        </div>
+      </a>
+    </li>
+  {{ end }}
+</ol>

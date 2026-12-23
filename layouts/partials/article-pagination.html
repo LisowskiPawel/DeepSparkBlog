@@ -1,0 +1,28 @@
+{{ with partial "series/context.html" . }}
+  {{ $previous := sub .index 1 }}
+  {{ $next := add .index 1 }}
+  {{ if gt (len .parts) 1 }}
+    <nav id="article-navigation" class="site-series-end section-surface print:hidden" aria-label="Adjacent articles in {{ .series.Title }}">
+      {{ if ge $previous 0 }}
+        {{ $part := index .parts $previous }}
+        <a rel="prev" href="{{ $part.RelPermalink }}">
+          <span class="site-series-direction" aria-hidden="true">&larr;</span>
+          <span class="site-series-destination">
+            <span class="site-series-step">Previous</span>
+            <span class="site-series-title">{{ $part.Params.seriesLinkTitle | default $part.Title }}</span>
+          </span>
+        </a>
+      {{ end }}
+      {{ if lt $next (len .parts) }}
+        {{ $part := index .parts $next }}
+        <a rel="next" href="{{ $part.RelPermalink }}">
+          <span class="site-series-destination">
+            <span class="site-series-step">Next</span>
+            <span class="site-series-title">{{ $part.Params.seriesLinkTitle | default $part.Title }}</span>
+          </span>
+          <span class="site-series-direction" aria-hidden="true">&rarr;</span>
+        </a>
+      {{ end }}
+    </nav>
+  {{ end }}
+{{ end }}

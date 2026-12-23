@@ -1,14 +1,15 @@
-﻿<div class="interactive-widget" id="topo-widget" data-graph-demo="sort">
+{{ $id := .Get "id" | default (printf "interactive-toposort-%d" .Ordinal) }}
+<div class="interactive-widget" id="{{ $id }}" data-graph-demo="sort">
   <div class="widget-body">
     <div class="widget-actions widget-stepping">
-      <button class="widget-btn widget-btn-primary" id="topo-next" type="button">Schedule Depth</button>
+      <button class="widget-btn widget-btn-primary" data-demo-part="topo-next" type="button">Schedule Depth</button>
       <button class="widget-btn" type="button" data-graph-reset>Reset</button>
     </div>
     <div class="sort-output">
-      <span id="topo-output-label">Execution order</span>
-      <ol class="sort-slots" id="topo-output" aria-labelledby="topo-output-label" role="list"></ol>
+      <span id="{{ $id }}-topo-output-label" data-demo-part="topo-output-label">Execution order</span>
+      <ol class="sort-slots" data-demo-part="topo-output" aria-labelledby="{{ $id }}-topo-output-label" role="list"></ol>
     </div>
-    <p class="widget-note widget-feedback" id="topo-explain" role="status">Depth and AO Noise are ready. Each badge counts unscheduled prerequisites.</p>
-    <svg class="widget-graph" id="topo-svg" role="img" aria-label="Deferred shading dependencies and prerequisite counts"></svg>
+    <p class="widget-note widget-feedback" data-demo-part="topo-explain" role="status">Depth and AO Noise are ready. Each badge counts unscheduled prerequisites.</p>
+    <svg class="widget-graph" id="{{ $id }}-topo-svg" data-demo-part="topo-svg" role="img" aria-label="Deferred shading dependencies and prerequisite counts"></svg>
   </div>
 </div>

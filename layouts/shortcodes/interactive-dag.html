@@ -1,16 +1,17 @@
-﻿<div class="interactive-widget" id="dag-widget" data-graph-demo="culling">
+{{ $id := .Get "id" | default (printf "interactive-dag-%d" .Ordinal) }}
+<div class="interactive-widget" id="{{ $id }}" data-graph-demo="culling">
   <div class="widget-body">
     <div class="widget-actions">
       <label class="widget-switch widget-switch-action">
-        <input class="sr-only" type="checkbox" role="switch" id="dag-ssao" checked>
+        <input class="sr-only" type="checkbox" role="switch" data-demo-part="dag-ssao" checked>
         <span class="widget-switch-track" aria-hidden="true"></span>
         <span>Lighting uses ambient occlusion</span>
       </label>
     </div>
-    <svg class="widget-graph" id="dag-svg" role="img" aria-label="Paths contributing to Tonemap"></svg>
+    <svg class="widget-graph" id="{{ $id }}-dag-svg" data-demo-part="dag-svg" role="img" aria-label="Paths contributing to Tonemap"></svg>
     <dl class="widget-results">
-      <div><dt>Passes kept</dt><dd><span id="dag-active">7</span> of 7</dd></div>
+      <div><dt>Passes kept</dt><dd><span data-demo-part="dag-active">7</span> of 7</dd></div>
     </dl>
-    <p class="widget-note widget-feedback" id="dag-explain" role="status">Lighting uses the finished AO texture. All three AO passes contribute.</p>
+    <p class="widget-note widget-feedback" data-demo-part="dag-explain" role="status">Lighting uses the finished AO texture. All three AO passes contribute.</p>
   </div>
 </div>

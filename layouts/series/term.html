@@ -1,0 +1,8 @@
+{{ define "main" }}
+  <div class="site-editorial site-archive">
+    {{ partial "articles/archive-header.html" . }}
+    <section class="ds-posts-series" aria-labelledby="archive-title">
+      {{ partial "articles/cards.html" (dict "pages" .RegularPages.ByWeight "headingLevel" 2) }}
+    </section>
+  </div>
+{{ end }}

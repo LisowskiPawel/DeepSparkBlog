@@ -5,6 +5,7 @@ enableSearch = true
 enableCodeCopy = true
 enableStructuredBreadcrumbs = true
 mainSections = ["posts"]
+featuredSeries = "frame-graph"
 disableImageZoom = true
 disableImageOptimization = true
 disableTextInHeader = true

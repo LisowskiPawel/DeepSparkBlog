@@ -1,0 +1,26 @@
+.pipe-pass-picker{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.65rem 0;color:var(--site-copy);font-size:.875rem}
+.pipe-pass-picker select{min-height:2.75rem;max-width:100%;padding:.4rem .8rem;background:var(--site-bg);border-radius:var(--site-radius);color:var(--site-ink);cursor:pointer}
+[data-demo-part="pipe-minimap"]{display:block;max-width:none}
+[data-demo-part="pipe-minimap"] .mm-node{cursor:pointer}
+[data-demo-part="pipe-minimap"] .mm-node:hover rect{filter:brightness(1.2)}
+[data-demo-part="pipe-minimap"] .mm-node:hover .pipe-select-mark{fill:var(--site-accent)}
+.pipe-graph-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem .75rem;margin:.35rem 0;color:var(--site-muted);font-size:.8rem}
+.pipe-graph-meta .widget-scroll-note{margin:0}
+.pipe-focus-wrap{block-size:clamp(14rem,40vh,21rem);overflow:auto;margin:.65rem 0 .1rem;padding:.65rem .6rem 0 0;border-top:1px solid var(--site-rule);font-size:.875rem;scrollbar-gutter:stable}
+.pipe-focus-wrap:focus-visible{outline-offset:-2px}
+.article-content .pipe-focus-title {
+  margin: 0 0 .4rem;
+  color: var(--site-ink);
+  font-size: var(--site-item-size);
+  font-weight: var(--site-section-weight);
+  line-height: 1.3;
+}
+.article-content .pipe-neighbors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.55rem 1rem;margin:.5rem 0}
+.article-content .pipe-neighbors dt{margin:0;color:var(--site-muted)}
+.article-content .pipe-neighbors dd{margin:0;padding:0;color:var(--site-copy);overflow-wrap:anywhere}
+.article-content .pipe-res-table{display:table;table-layout:fixed;margin:.55rem 0;white-space:normal}
+.article-content .pipe-res-table :is(th,td){padding:.55rem .45rem;overflow-wrap:anywhere;white-space:normal}
+.article-content .pipe-res-table th:first-child{width:43%}
+.pipe-res-detail{display:block;min-block-size:1.35em;color:var(--site-muted);font-size:.77rem;line-height:1.35}
+.pipe-res-read{color:var(--ds-info-light)}
+.pipe-res-write{color:var(--diagram-danger)}

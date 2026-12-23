@@ -9,6 +9,8 @@ tags: ["rendering", "frame-graph", "gpu", "architecture", "cpp"]
 categories: ["analysis"]
 series: ["Frame Graph"]
 weight: 2
+seriesLinkTitle: "Build It"
+coverArt: {template: "frame-graph-build-it", label: "Build It", color: "#34D399", image: "images/BuildItCode.png"}
 summary: "Three C++ iterations (v1 scaffold, v2 dependencies and barriers, v3 lifetime analysis and memory aliasing), building a complete frame graph from scratch."
 listImage: "images/thumbnails/frame-graph-theory-f2.svg"
 showTableOfContents: true
@@ -271,7 +273,7 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
   <td style="padding:.5em .6em;">Queue model?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Single graphics queue</strong></td>
   <td class="ds-muted" style="padding:.5em .6em">Keeps barrier logic to plain resource state transitions. No cross-queue barriers. Multi-queue is a compiler feature layered on top; clean upgrade path.</td>
-  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Multi-queue + async compute. 10–30% GPU uplift but needs fences & cross-queue barriers. <a href="../frame-graph-advanced/">Part III</a>.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Multi-queue + async compute. Can shorten the GPU frame when work overlaps. Requires synchronization between queues. <a href="../frame-graph-advanced/">Part III</a>.</td>
 </tr>
 <tr>
   <td style="padding:.5em .6em;font-weight:700;">7</td>
@@ -480,7 +482,7 @@ Four steps in strict order, each one's output feeding the next:
 
 ### Resource versioning: the data structure
 
-Every write bumps a version number, and every read attaches to the current version. That’s enough to produce precise dependency edges ([theory refresher](/posts/frame-graph-theory/#reads-writes-and-edges)).
+Every write bumps a version number, and every read attaches to the current version. That’s enough to produce precise dependency edges ([theory refresher]({{< relref "posts/frame-graph-theory#reads-writes-and-edges" >}})).
 
 The key data structure: each resource entry tracks its **current version** (incremented on write) and a **writer pass index** per version. When a pass calls `Read(h)`, the graph looks up the current version's writer and adds a dependency edge from that writer to the reading pass.
 
@@ -618,7 +620,7 @@ Every `Write()` adds a WAW edge from the previous writer (if any) plus WAR edges
 
 ### Topological sort (Kahn's algorithm)
 
-With edges in place, we need an execution order that respects every dependency. Kahn’s algorithm ([theory refresher](/posts/frame-graph-theory/#sorting)) gives us one in O(V+E). `BuildEdges()` deduplicates the raw `dependsOn` entries and builds the adjacency list. `TopoSort()` does the zero-in-degree queue drain:
+With edges in place, we need an execution order that respects every dependency. Kahn’s algorithm ([theory refresher]({{< relref "posts/frame-graph-theory#sorting" >}})) gives us one in O(V+E). `BuildEdges()` deduplicates the raw `dependsOn` entries and builds the adjacency list. `TopoSort()` does the zero-in-degree queue drain:
 
 {{< code-diff title="v2, Edge deduplication (BuildEdges)" collapsible="true" >}}
 @@ frame_graph_v2.h, RenderPass gets successors + inDegree (for Kahn's) @@
@@ -689,7 +691,7 @@ With the adjacency list built, `TopoSort()` implements Kahn's zero-in-degree que
 
 ### Pass culling
 
-A sorted graph still runs passes nobody reads from. Culling is dead-code elimination for GPU work ([theory refresher](/posts/frame-graph-theory/#sorting)), by marking imported writes and declared side effects as live, then propagating through `dependsOn` edges:
+A sorted graph still runs passes nobody reads from. Culling is dead-code elimination for GPU work ([theory refresher]({{< relref "posts/frame-graph-theory#culling" >}})), by marking imported writes and declared side effects as live, then propagating through `dependsOn` edges:
 
 <div class="ext-ref"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine">UE5 Render Dependency Graph</a> — automatically culls passes with zero consumers using the same reference-counting approach</div>
 
@@ -723,7 +725,7 @@ void FrameGraph::Cull(const std::vector<PassIndex>& sorted)
 
 ### Barrier insertion
 
-This example models state transitions between resource usages: color attachment to shader read, undefined to depth, etc. The graph already knows every resource's read/write history ([theory refresher](/posts/frame-graph-theory/#barriers)), so the compiler can figure out every transition *before* execution starts.
+This example models state transitions between resource usages: color attachment to shader read, undefined to depth, etc. The graph already knows every resource's read/write history ([theory refresher]({{< relref "posts/frame-graph-theory#barriers" >}})), so the compiler can figure out every transition *before* execution starts.
 
 This CPU model prints transitions and does not issue GPU commands or handle same-state UAV ordering.
 
@@ -926,10 +928,10 @@ That's three of the four intro promises delivered (automatic ordering, barrier i
 ## MVP v3: Lifetimes & Aliasing
 
 <div class="ds-callout ds-callout--info">
-<strong>Goal:</strong> Non-overlapping transient resources share physical memory: automatic VRAM aliasing with savings that depend on pass topology and resolution (Frostbite reported ~50% on BF1's deferred pipeline).
+<strong>Goal:</strong> Let transient resources with non-overlapping lifetimes share physical memory. Savings depend on resource sizes and how much their lifetimes overlap, as illustrated in <a href="https://media.gdcvault.com/gdc2017/Presentations/ODonnell_Yuriy_FrameGraph.pdf#page=45">Frostbite’s transient-texture example</a>.
 </div>
 
-V2 gives us ordering, culling, and barriers, but every transient resource still owns its own VRAM for the entire frame, even when it's only alive for two passes out of twelve. A 1080p G-Buffer alone eats ~32 MB, and the depth target another ~8 MB, and both are dead after lighting. Meanwhile the post-process chain needs similarly-sized targets that could reuse that exact same memory, because the lifetimes never overlap ([theory refresher](/posts/frame-graph-theory/#allocation-and-aliasing)). That's what v3 automates.
+V2 gives us ordering, culling, and barriers, but every transient resource still owns its own VRAM for the entire frame, even when it's only alive for two passes out of twelve. A 1080p G-Buffer alone eats ~32 MB, and the depth target another ~8 MB, and both are dead after lighting. Meanwhile the post-process chain needs similarly-sized targets that could reuse that exact same memory, because the lifetimes never overlap ([theory refresher]({{< relref "posts/frame-graph-theory#allocation-and-aliasing" >}})). That's what v3 automates.
 
 The implementation adds two data structures (`Lifetime`, tracking first/last sorted-pass index per resource, and `PhysicalBlock`, a reusable heap slot) and extends `Barrier` with aliasing context. First, the lifetime scan. It walks the sorted pass list and records when each transient resource is first touched and last touched:
 
@@ -1264,7 +1266,7 @@ For each transient resource, scan existing physical blocks for one that is both 
 
 `Execute()` stays unchanged: still pure playback of the compiled plan. All the new logic lives in `Compile()`, which now runs five stages instead of three: build edges → topo-sort → cull → **scan lifetimes → alias → compute barriers**. The last three stages add ~170 lines on top of v2.
 
-The aliasing barrier and alignment rules are the same ones covered in [Part I](/posts/frame-graph-theory/#allocation-and-aliasing). The important implementation point here is that v3 now emits the aliasing barrier when a block changes occupant, and `AllocSize()` gives the free-list allocator a conservative aligned size to work with. The size model is still intentionally simplified. A production allocator would query the driver for the real requirements, but the aliasing algorithm stays the same.
+The aliasing barrier and alignment rules are the same ones covered in [Part I]({{< relref "posts/frame-graph-theory#allocation-and-aliasing" >}}). The important implementation point here is that v3 now emits the aliasing barrier when a block changes occupant, and `AllocSize()` gives the free-list allocator a conservative aligned size to work with. The size model is still intentionally simplified. A production allocator would query the driver for the real requirements, but the aliasing algorithm stays the same.
 
 That wraps v3. Starting from v2's compile/execute split, we added lifetime analysis, a greedy free-list allocator, and aliasing-aware barrier insertion, the same architecture Frostbite described at GDC 2017, and the same approach UE5 uses today for every transient `FRDGTexture` created through `FRDGBuilder::CreateTexture`. The graph now owns the full lifecycle: declare virtual resources → analyze dependencies → pack physical memory → precompute every barrier → execute as pure playback.
 
@@ -1282,7 +1284,7 @@ That wraps v3. Starting from v2's compile/execute split, we added lifetime analy
 
 ### What the MVP delivers
 
-Here's the full per-frame lifecycle, the same three-phase architecture from [Part I](/posts/frame-graph-theory/), now backed by real code:
+Here's the full per-frame lifecycle, the same three-phase architecture from [Part I]({{< relref "posts/frame-graph-theory" >}}), now backed by real code:
 
 <div class="build-summary-grid" style="margin:1.2em 0;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;">
   <div class="article-panel" style="padding:.8em 1em;">
@@ -1325,7 +1327,7 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
   </div>
 </div>
 
-~350 lines of C++17. No external dependencies, no allocator library, no render backend, just the algorithmic core that production engines build on. Every concept from [Part I](/posts/frame-graph-theory/) (virtual resources, dependency edges, topological ordering, dead-pass culling, barrier inference, lifetime analysis, and VRAM aliasing) now exists as running, compilable code.
+~350 lines of C++17. No external dependencies, no allocator library, no render backend, just the algorithmic core that production engines build on. Every concept from [Part I]({{< relref "posts/frame-graph-theory" >}}) (virtual resources, dependency edges, topological ordering, dead-pass culling, barrier inference, lifetime analysis, and VRAM aliasing) now exists as running, compilable code.
 
 </section>
 

@@ -3,6 +3,14 @@
 {{ range site.Params.author.links }}
   {{ $profiles = merge $profiles . }}
 {{ end }}
+{{ $resourcePage := site.GetPage "/posts" }}
+{{ $resourceLabel := "Articles" }}
+{{ with site.Params.featuredSeries }}
+  {{ with site.GetPage (printf "/series/%s" .) }}
+    {{ $resourcePage = . }}
+    {{ $resourceLabel = .Title }}
+  {{ end }}
+{{ end }}
 <footer id="site-footer" class="print:hidden">
   <div class="ft-intro">
     <h2>Never miss a deep dive</h2>
@@ -39,7 +47,7 @@
     <div class="ft-resources">
       <div class="ft-col-label">Resources</div>
       <ul>
-        <li><a href="{{ (site.GetPage "/posts/series/frame-graph").RelPermalink }}">Frame Graph Series</a></li>
+        {{ with $resourcePage }}<li><a href="{{ .RelPermalink }}">{{ $resourceLabel }}</a></li>{{ end }}
       </ul>
     </div>
   </nav>

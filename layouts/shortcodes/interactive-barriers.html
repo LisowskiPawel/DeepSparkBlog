@@ -1,136 +1,16 @@
-﻿<div class="interactive-widget" id="barrier-widget">
+{{ $id := .Get "id" | default (printf "interactive-barriers-%d" .Ordinal) }}
+<div class="interactive-widget" id="{{ $id }}" data-demo="barriers">
   <div class="widget-body">
     <div class="widget-actions widget-stepping">
-      <button class="widget-btn widget-btn-primary" id="barrier-next" type="button">Process Depth prepass</button>
-      <button class="widget-btn" id="barrier-reset" type="button">Reset</button>
+      <button class="widget-btn widget-btn-primary" data-demo-part="barrier-next" type="button">Process Depth prepass</button>
+      <button class="widget-btn" data-demo-part="barrier-reset" type="button">Reset</button>
     </div>
-    <p class="widget-note widget-feedback" id="barrier-step" role="status">Process a pass to see the states it needs.</p>
+    <p class="widget-note widget-feedback" data-demo-part="barrier-step" role="status">Process a pass to see the states it needs.</p>
     <table class="barrier-table" aria-label="Tracked resource states">
       <thead>
         <tr><th scope="col">Resource</th><th scope="col">Current state</th></tr>
       </thead>
-      <tbody id="barrier-tbody"></tbody>
+      <tbody data-demo-part="barrier-tbody"></tbody>
     </table>
   </div>
 </div>
-
-<style>
-.article-content .barrier-table{display:table;table-layout:fixed;margin:.65rem 0;font-size:.84rem;line-height:1.45}
-.article-content .barrier-table :is(th,td){padding:.55rem .45rem;overflow-wrap:anywhere;white-space:normal}
-.article-content .barrier-table th:first-child{width:37%}
-.barrier-format,.barrier-detail{display:block;color:var(--site-muted);font-size:.75rem;line-height:1.35}
-.barrier-detail{min-block-size:1.35em}
-.barrier-table tr:not(.used) .barrier-state{color:var(--site-muted);font-weight:500}
-.barrier-table tr.transition td{background:color-mix(in oklab,var(--site-surface),var(--ds-info) 9%)}
-.barrier-state{color:var(--state-tone,var(--site-muted));font-weight:650}
-</style>
-
-<script type="module">
-const resources = [
-  { name: "depth", format: "D32F" },
-  { name: "gbufAlbedo", format: "RGBA8" },
-  { name: "gbufNormals", format: "RGBA8" },
-  { name: "ssaoResult", format: "R8" },
-  { name: "hdr", format: "RGBA16F" },
-  { name: "backbuffer", format: "RGBA8" },
-];
-const passes = [
-  { name: "Depth prepass", reads: [], writes: [0] },
-  { name: "GBuffer", reads: [0], writes: [1, 2] },
-  { name: "SSAO", reads: [0, 2], writes: [3] },
-  { name: "Lighting", reads: [0, 1, 2, 3], writes: [4] },
-  { name: "Material overlay", reads: [1], writes: [4] },
-  { name: "Tonemap", reads: [4], writes: [5] },
-  { name: "Present", reads: [5], writes: [] },
-];
-const states = {
-  undefined: ["Undefined"],
-  color: ["Color target", "success"],
-  depth: ["Depth target", "code"],
-  read: ["Shader read", "warn"],
-  present: ["Present", "danger"],
-};
-const body = document.getElementById("barrier-tbody");
-const next = document.getElementById("barrier-next");
-const reset = document.getElementById("barrier-reset");
-const note = document.getElementById("barrier-step");
-let current, step, transitions, reused;
-
-const rows = resources.map(resource => {
-  const row = document.createElement("tr");
-  const name = document.createElement("td");
-  const format = document.createElement("span");
-  format.className = "barrier-format";
-  format.textContent = resource.format;
-  name.append(resource.name, format);
-  const stateCell = document.createElement("td");
-  const state = document.createElement("span");
-  const detail = document.createElement("span");
-  state.className = "barrier-state";
-  detail.className = "barrier-detail";
-  stateCell.append(state, detail);
-  row.append(name, stateCell);
-  body.append(row);
-  return { row, state, detail };
-});
-
-function render(touched = new Map()) {
-  rows.forEach(({ row, state, detail }, index) => {
-    const used = touched.has(index);
-    const before = touched.get(index);
-    const changed = used && before !== current[index];
-    const [label, tone] = states[current[index]];
-    state.textContent = label;
-    if (tone) state.style.setProperty("--state-tone", `var(--ds-${tone})`);
-    else state.style.removeProperty("--state-tone");
-    row.classList.toggle("used", used);
-    row.classList.toggle("transition", changed);
-    detail.textContent = changed ? `from ${states[before][0].toLowerCase()}` : used ? "unchanged" : "";
-  });
-  updateControls();
-}
-
-function updateControls() {
-  next.disabled = step >= passes.length;
-  next.textContent = next.disabled ? "Frame complete" : `Process ${passes[step].name}`;
-  reset.disabled = step === 0;
-}
-
-function clear() {
-  current = ["undefined", "undefined", "undefined", "undefined", "undefined", "present"];
-  step = 0;
-  transitions = 0;
-  reused = 0;
-  note.textContent = "Process a pass. Watch its resource states change.";
-  render();
-}
-
-next.addEventListener("click", () => {
-  const pass = passes[step++];
-  const reads = pass.reads.map(index => [index, pass.name === "Present" ? "present" : "read"]);
-  const writes = pass.writes.map(index => [index, resources[index].format === "D32F" ? "depth" : "color"]);
-  const touched = new Map();
-  let changes = 0;
-  for (const [index, required] of [...reads, ...writes]) {
-    const before = current[index];
-    touched.set(index, before);
-    current[index] = required;
-    if (before !== required) changes++;
-  }
-  const unchanged = touched.size - changes;
-  transitions += changes;
-  reused += unchanged;
-  const summary = step === passes.length
-    ? `Frame total: ${transitions} transitions, ${reused} uses kept their state.`
-    : `${changes} changed, ${unchanged} reused.`;
-  note.textContent = `${step} of ${passes.length} · ${pass.name}. ${summary}`;
-  render(touched);
-  if (next.disabled) reset.focus({ preventScroll: true });
-
-});
-reset.addEventListener("click", () => {
-  clear();
-  next.focus({ preventScroll: true });
-});
-clear();
-</script>

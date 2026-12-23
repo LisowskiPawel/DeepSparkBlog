@@ -1,14 +1,11 @@
-{{ if in .Params.series "Frame Graph" }}
-  {{ $series := site.GetPage "/posts/series/frame-graph" }}
-  {{ $parts := where site.RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
-  {{ $current := .RelPermalink }}
-  <nav class="site-series-label" aria-label="Frame Graph series navigation">
-    <div><a href="{{ $series.RelPermalink }}">Frame Graph Series</a> <span>Part {{ .Weight }} of {{ len $parts }}</span></div>
+{{ with partial "series/context.html" . }}
+  <nav class="site-series-label" aria-label="{{ .series.Title }} navigation">
+    <div><a href="{{ .series.RelPermalink }}">{{ .series.Title }}</a> <span>Part {{ add .index 1 }} of {{ len .parts }}</span></div>
     <ol class="site-series-parts" role="list">
-      {{ range $parts.ByWeight }}
-        {{ $title := strings.TrimPrefix "Frame Graph: " .Title }}
+      {{ range .parts }}
+        {{ $title := .Params.seriesLinkTitle | default .Title }}
         <li>
-          {{ if eq .RelPermalink $current }}
+          {{ if .Eq $ }}
             <span aria-current="page">{{ $title }}</span>
           {{ else }}
             <a href="{{ .RelPermalink }}">{{ $title }}</a>

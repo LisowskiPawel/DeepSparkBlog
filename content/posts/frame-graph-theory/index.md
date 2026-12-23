@@ -9,6 +9,8 @@ tags: ["rendering", "frame-graph", "gpu", "architecture"]
 categories: ["analysis"]
 series: ["Frame Graph"]
 weight: 1
+seriesLinkTitle: "Theory"
+coverArt: {template: "frame-graph-theory", label: "Learn It", color: "#60A5FA"}
 summary: "Declare → Compile → Execute. How a directed acyclic graph of render passes and virtual resources lets an engine automate topological sorting, barrier insertion, pass culling, and VRAM aliasing."
 listImage: "images/thumbnails/frame-graph-theory-e3.svg"
 showTableOfContents: true
@@ -381,7 +383,7 @@ One common topological sort is **Kahn's algorithm**. Think of it like a to-do li
 3. **Decrement successors.** Subtract one from every pass that depended on it. New zeros join the ready queue.
 4. **Loop until empty.** Repeat until the queue drains. Passes left with non-zero counts mean a cycle: the graph is broken.
 
-{{< interactive-toposort >}}
+{{< interactive-toposort id="topo-widget" >}}
 
 **Fewer state switches.** When several passes are ready, the compiler can schedule passes that share GPU state together. That can reduce costly state changes while preserving dependency order.
 
@@ -404,7 +406,7 @@ This is the same idea as dead-code elimination in a regular compiler: if a funct
 
 The algorithm is simple: start from every output the frame needs (typically just the final composite), walk backward along edges, and flag each pass you visit as "alive." Anything not flagged is dead. Skip it entirely.
 
-{{< interactive-dag >}}
+{{< interactive-dag id="dag-widget" >}}
 
 </section>
 
@@ -420,7 +422,7 @@ Without aliasing, every transient texture gets its own allocation for the entire
 
 The allocator works in two passes: first, walk the sorted pass list and record each transient resource's first write and last read. Then scan resources in order of first-use. For each one, check if an existing heap block is free (its previous occupant has finished). If so, reuse it. If not, allocate a new block.
 
-{{< interactive-aliasing >}}
+{{< interactive-aliasing id="alias-widget" >}}
 
 **Correctness constraints.** Aliasing introduces four hard requirements. Violating any of them causes GPU corruption or driver-level undefined behaviour:
 
@@ -450,7 +452,7 @@ During compile, the compiler walks every pass in topological order and builds a 
 
 A concrete example: suppose GBuffer writes Albedo as a color attachment, then Lighting and PostProcess both read it as a shader resource. The compiler emits one barrier after GBuffer (`ColorAttachment → ShaderRead`) and nothing between Lighting and PostProcess, since consecutive reads in the same state don't need a transition. A production compiler goes further: it merges multiple transitions into a single barrier call per pass, removes redundant transitions, and eliminates barriers for resources that are about to be aliased anyway.
 
-{{< interactive-barriers >}}
+{{< interactive-barriers id="barrier-widget" >}}
 
 The result is a compiled plan where each pass carries a list of pre-barriers alongside its execute callback. At execution time the loop is trivial: for each pass, submit its precomputed barriers (`vkCmdPipelineBarrier` / `ResourceBarrier`), begin the render pass, call the execute callback, end the render pass. No graph walking, no state comparison, no decisions. The GPU receives exactly what was precomputed.
 
@@ -576,7 +578,7 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
     <strong>Memory aliasing</strong><br><span class="ds-muted">Opt-in, fragile, rarely done</span>
   </div>
   <div style="padding:.55em .8em;font-size:.88em;">
-    <strong>Memory aliasing</strong><br>Automatic: compiler sees all lifetimes. <strong style="color:var(--ds-success);">~50% transient VRAM savings</strong> <span class="ds-muted" style="font-size:.85em">(Frostbite, BF1 — <a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">GDC 2017</a>)</span>
+    <strong>Memory aliasing</strong><br>The compiler can reuse memory across disjoint lifetimes. <a href="https://media.gdcvault.com/gdc2017/Presentations/ODonnell_Yuriy_FrameGraph.pdf#page=45">Frostbite’s transient-texture example</a> shows how that reuse looks across passes.
   </div>
 
   <div style="padding:.55em .8em;font-size:.88em;">

@@ -1,0 +1,8 @@
+.article-content .barrier-table{display:table;table-layout:fixed;margin:.65rem 0;font-size:.84rem;line-height:1.45}
+.article-content .barrier-table :is(th,td){padding:.55rem .45rem;overflow-wrap:anywhere;white-space:normal}
+.article-content .barrier-table th:first-child{width:37%}
+.barrier-format,.barrier-detail{display:block;color:var(--site-muted);font-size:.75rem;line-height:1.35}
+.barrier-detail{min-block-size:1.35em}
+.barrier-table tr:not(.used) .barrier-state{color:var(--site-muted);font-weight:500}
+.barrier-table tr.transition td{background:color-mix(in oklab,var(--site-surface),var(--ds-info) 9%)}
+.barrier-state{color:var(--state-tone,var(--site-muted));font-weight:650}

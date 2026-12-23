@@ -15,10 +15,23 @@ On Windows, `preview-local.bat` runs the server in the current terminal. Open th
 
 In Rider, open the `DeepSparkBlog` directory as its own project. Its Git mapping points to this project root. On Windows, run `.\preview-local.bat` from the blog’s terminal.
 
-Build the production site with `hugo --minify --panicOnWarning`. GitHub Pages serves the build from `main` via the deployment workflow. The live hostname is configured in Hugo, in `static/CNAME`, and in the GitHub Pages settings.
+Build the production site with `hugo --minify --panicOnWarning`, then run `python scripts/check-site-build.py public` to verify local links and anchors. GitHub Pages serves the build from `main` via the deployment workflow. The live hostname is configured in Hugo, in `static/CNAME`, and in the GitHub Pages settings.
 
 ## Source
 
 Articles and their downloadable C++ examples live under `content/posts`. The site’s templates and assets live in `layouts` and `assets`. Blowfish is pinned as a Git submodule and retains its upstream license.
 
-See the [editorial style guide](notes/editorial-style.md) for typography, icons, and color. Run `python scripts/check-editorial-style.py` before publishing.
+## Write an article
+
+```sh
+hugo new content --kind posts posts/my-article
+hugo server --buildDrafts
+```
+
+Edit `content/posts/my-article/index.md` and give it a description. Put images and downloadable examples in the same folder. An optional image named `cover.webp`, `cover.png`, or `cover.jpg` becomes the article’s card artwork. Use one cover per bundle. Use the `include-code` shortcode to display and link to a source file in the bundle.
+
+Use the existing Frame Graph shortcodes when they fit the article’s explanation. For example, `{{< interactive-aliasing >}}` inserts the memory reuse demo. Each copy has its own controls and state. For a permanent link to a demo, set a unique `id` in the shortcode, such as `id="memory-reuse"`.
+
+Leave `series` out for a standalone article. For a series, use `series: ["Series Name"]` and a unique positive `weight` in reading order. An optional `seriesLinkTitle` supplies a shorter title for navigation. Add `content/series/series-name/_index.md` to give the series its title and description. Hugo builds its landing page, archive group, and adjacent-article links from the article metadata. Set `featured: true` on articles to feature them on the homepage. When no articles are selected, the homepage uses the series named by `featuredSeries` in the site configuration, then falls back to recent articles.
+
+See the [editorial style guide](notes/editorial-style.md) for chapter and subsection markup, typography, and colors. Run `python scripts/check-editorial-style.py` before publishing. Set `draft: false` when the article is ready for the production build.

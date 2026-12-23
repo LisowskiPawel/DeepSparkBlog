@@ -15,14 +15,18 @@
       <a href="{{ $resource.RelPermalink }}" download="{{ $file }}">Download {{ $file }}</a>
       {{ if $compile }}
         {{- $standalone := $source -}}
-        {{- $dependencies := split (.Get "deps") "," -}}
+        {{- $dependencies := slice -}}
+        {{- with .Get "deps" -}}
+          {{- range split . "," -}}
+            {{- with strings.TrimSpace . -}}{{- $dependencies = $dependencies | append . -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
         {{- range $dependencies -}}
-          {{- $name := strings.TrimSpace . -}}
+          {{- $name := . -}}
           {{- with $.Page.Resources.Get $name -}}
             {{- $dependency := .Content -}}
             {{- range $dependencies -}}
-              {{- $other := strings.TrimSpace . -}}
-              {{- $dependency = replace $dependency (printf "#include %q" $other) "" -}}
+              {{- $dependency = replace $dependency (printf "#include %q" .) "" -}}
             {{- end -}}
             {{- $standalone = replace $standalone (printf "#include %q" $name) $dependency -}}
           {{- else -}}
@@ -30,7 +34,10 @@
           {{- end -}}
         {{- end -}}
         {{- $standalone = replaceRE "(?m)^#pragma once[ \t]*\r?\n" "" $standalone -}}
-        {{- $runnerFile := resources.FromString (printf "%s/%s" (strings.TrimSuffix "/" $.Page.RelPermalink | strings.TrimPrefix "/") (printf "%s-standalone.cpp" (strings.TrimSuffix ".cpp" $file))) $standalone -}}
+        {{- $sitePath := (urls.Parse site.BaseURL).Path -}}
+        {{- $articlePath := strings.TrimPrefix $sitePath $.Page.RelPermalink -}}
+        {{- $runnerName := printf "%s-standalone.cpp" (strings.TrimSuffix ".cpp" $file) -}}
+        {{- $runnerFile := resources.FromString (path.Join $articlePath $runnerName) $standalone -}}
         <a href="{{ $runnerFile.RelPermalink }}" class="source-standalone" download>Standalone C++</a>
         <button type="button" class="source-run" hidden>Run example</button>
         <button type="button" class="source-open" hidden>Open in Compiler Explorer</button>

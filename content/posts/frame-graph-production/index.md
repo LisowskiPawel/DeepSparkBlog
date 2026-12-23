@@ -9,13 +9,15 @@ tags: ["rendering", "frame-graph", "gpu", "architecture", "ue5"]
 categories: ["analysis"]
 series: ["Frame Graph"]
 weight: 4
+seriesLinkTitle: "Production Engines"
+coverArt: {template: "frame-graph-production", label: "Scale Up", color: "#FFD166", image: "images/UnrealInsightRDG.png"}
 summary: "UE5 RDG and Frostbite FrameGraph at production scale: parallel command recording, bindless integration, barrier batching, and the upgrade path from MVP."
 listImage: "images/thumbnails/frame-graph-production.svg"
 showTableOfContents: true
 keywords: ["UE5 RDG", "Render Dependency Graph", "Frostbite frame graph", "parallel command recording", "bindless rendering", "production rendering"]
 ---
 
-[Part III](/posts/frame-graph-advanced/) showed how the compiler can go further: async compute and split barriers. But our MVP still lives in a vacuum: one thread, one queue, resources that vanish between frames.
+[Part III]({{< relref "posts/frame-graph-advanced" >}}) showed how the compiler can go further: async compute and split barriers. But our MVP still lives in a vacuum: one thread, one queue, resources that vanish between frames.
 
 Production renderers operate at a different scale entirely. They run many passes, record commands across a **thread pool**, pool heaps that persist for the lifetime of the application, and integrate graph-managed code alongside rendering paths that exist outside the graph.
 
@@ -147,7 +149,7 @@ Same algorithm as our MVP (backward reachability from the output), but at larger
 
 ### Memory aliasing
 
-Both engines use the same core algorithm from [Part II](/posts/frame-graph-build-it/): lifetime scanning + free-list allocation. The production refinements:
+Both engines use the same core algorithm from [Part II]({{< relref "posts/frame-graph-build-it" >}}): lifetime scanning + free-list allocation. The production refinements:
 
 <div class="diagram-ftable">
 <table>
@@ -295,9 +297,9 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
 
 ## Closing
 
-A render graph is not always the right answer. If your project has a fixed pipeline with 3–4 passes that will never change, the overhead of a graph compiler is wasted complexity. But the moment your renderer needs to *grow* (new passes, new platforms, new debug tools), the graph pays for itself in the first week.
+A small, fixed pipeline can be easier to schedule directly. A render graph earns its keep as the renderer adds passes, platforms, and debugging tools that need the same view of dependencies and resource lifetimes.
 
-Across these four articles, we covered the full arc: [Part I](/posts/frame-graph-theory/) laid out the core theory: the declare/compile/execute lifecycle, sorting, culling, barriers, and aliasing. [Part II](/posts/frame-graph-build-it/) turned that into working C++. [Part III](/posts/frame-graph-advanced/) pushed further with async compute and split barriers. And this article mapped those ideas onto what ships in UE5 and Frostbite, showing how production engines implement the same concepts at scale.
+Across these four articles, we covered the full arc: [Part I]({{< relref "posts/frame-graph-theory" >}}) laid out the core theory: the declare/compile/execute lifecycle, sorting, culling, barriers, and aliasing. [Part II]({{< relref "posts/frame-graph-build-it" >}}) turned that into working C++. [Part III]({{< relref "posts/frame-graph-advanced" >}}) pushed further with async compute and split barriers. And this article mapped those ideas onto what ships in UE5 and Frostbite, showing how production engines implement the same concepts at scale.
 
 You can now open `FRDGBuilder` in UE5 and *read* it, not reverse-engineer it. You know what `AddPass` builds, how the transient allocator aliases memory, why `ERDGPassFlags::AsyncCompute` exists, and how the RDG boundary with legacy code works in practice.
 
@@ -310,7 +312,7 @@ The point isn't that every project needs a render graph. The point is that if yo
 ## Resources
 
 - **[Rendergraphs & High Level Rendering: Wijiler (YouTube)](https://www.youtube.com/watch?v=FBYg64QKjFo)**: 15-minute visual intro to render graphs and modern graphics APIs.
-- **[FrameGraph: Extensible Rendering Architecture in Frostbite (GDC 2017)](https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in)**: The original talk that introduced the modern frame graph concept.
+- **[FrameGraph: Extensible Rendering Architecture in Frostbite (GDC 2017)](https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in)**: Yuriy O’Donnell’s presentation of Frostbite’s frame graph design.
 - **[Render Graphs: Riccardo Loggini](https://logins.github.io/graphics/2021/05/31/RenderGraphs.html)**: Practical walkthrough with D3D12 placed resources and transient aliasing.
 - **[Render graphs and Vulkan: themaister](https://themaister.net/blog/2017/08/15/render-graphs-and-vulkan-a-deep-dive/)**: Full Vulkan implementation covering barriers, subpass optimization, and async compute.
 - **[Render Dependency Graph: Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine/)**: Epic's official RDG documentation.

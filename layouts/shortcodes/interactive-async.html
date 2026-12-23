@@ -1,149 +1,23 @@
-﻿<div class="interactive-widget" id="async-widget">
+{{ $id := .Get "id" | default (printf "interactive-async-%d" .Ordinal) }}
+<div class="interactive-widget" id="{{ $id }}" data-demo="async">
   <div class="widget-body">
     <div class="widget-actions" role="group" aria-label="Move passes to the compute queue">
       <label class="widget-switch widget-switch-action">
-        <input class="sr-only" type="checkbox" role="switch" id="async-ssao">
+        <input class="sr-only" type="checkbox" role="switch" data-demo-part="async-ssao">
         <span class="widget-switch-track" aria-hidden="true"></span>
         <span>SSAO on compute</span>
       </label>
       <label class="widget-switch widget-switch-action">
-        <input class="sr-only" type="checkbox" role="switch" id="async-light-cull">
+        <input class="sr-only" type="checkbox" role="switch" data-demo-part="async-light-cull">
         <span class="widget-switch-track" aria-hidden="true"></span>
         <span>Light Cull on compute</span>
       </label>
     </div>
-    <dl class="widget-results async-results" id="async-stats">
-      <div><dt>Frame time (illustrative)</dt><dd id="async-time"></dd></div>
-      <div><dt>Cross-queue dependencies</dt><dd id="async-dependencies"></dd></div>
+    <dl class="widget-results async-results" data-demo-part="async-stats">
+      <div><dt>Frame time (illustrative)</dt><dd data-demo-part="async-time"></dd></div>
+      <div><dt>Cross-queue dependencies</dt><dd data-demo-part="async-dependencies"></dd></div>
     </dl>
-    <div class="async-chart" id="async-chart" role="group" aria-label="Graphics and compute queue schedule"></div>
-    <p class="widget-note widget-feedback" id="async-explain" role="status"></p>
+    <div class="async-chart" data-demo-part="async-chart" role="group" aria-label="Graphics and compute queue schedule"></div>
+    <p class="widget-note widget-feedback" data-demo-part="async-explain" role="status"></p>
   </div>
 </div>
-
-<style>
-.async-chart{padding:.65rem;border-radius:var(--site-radius);background:var(--site-bg)}
-.article-content .async-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.45rem 1rem}
-.async-row{display:grid;grid-template-columns:5rem minmax(0,1fr);align-items:center;gap:.45rem}
-.async-row+.async-row{margin-top:.4rem}
-.async-lane{color:var(--site-muted);font-size:.82rem;font-weight:650}
-.async-track{display:grid;grid-template-columns:repeat(var(--async-cycles),minmax(0,1fr));min-height:2.9rem;align-items:stretch}
-.async-ticks .async-track{min-height:1.75rem}
-.async-ticks{color:var(--site-muted);font: .72rem/1.5 ui-monospace,monospace;text-align:start}
-.async-tick,.async-pass{grid-column:var(--async-start) / var(--async-end);grid-row:1}
-.async-tick{padding-inline-start:.2rem}
-.async-pass{display:grid;place-items:center;margin-inline:.12rem;padding:.2rem;border-radius:.22rem;background:var(--site-surface);color:var(--site-ink);font-size:.75rem;font-weight:650;text-align:center;line-height:1.15}
-.async-pass-movable{background:color-mix(in oklab,var(--site-bg),var(--ds-info) 22%);color:var(--ds-info-light)}
-.async-row-compute .async-pass{background:color-mix(in oklab,var(--site-bg),var(--ds-code) 23%);color:var(--ds-code-light)}
-.async-pass-lighting{box-shadow:inset 0 -2px var(--site-accent)}
-@media (max-width: 53rem) {
-  .async-chart{display:grid;grid-template-columns:2.5rem repeat(2,minmax(0,1fr));gap:.45rem}
-  .async-row{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:.45rem;align-items:start}
-  .async-row+.async-row{margin-top:0}
-  .async-lane{margin-inline:.2rem}
-  .async-track,.async-ticks .async-track{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--async-cycles),1rem)}
-  .async-tick,.async-pass{grid-column:1;grid-row:var(--async-start) / var(--async-end)}
-  .async-tick{border-top:1px solid var(--site-rule);padding-top:.15rem}
-  .async-pass{margin:.12rem .2rem}
-}
-</style>
-
-<script type="module">
-const passes = [
-  { name: "Depth", cost: 2, deps: [] },
-  { name: "Shadows", cost: 3, deps: [] },
-  { name: "GBuffer", cost: 3, deps: [0] },
-  { name: "SSAO", cost: 6, deps: [2], movable: true },
-  { name: "Light Cull", cost: 6, deps: [0], movable: true },
-  { name: "Lighting", cost: 3, deps: [1, 2, 3, 4] },
-  { name: "Tonemap", cost: 2, deps: [5] },
-];
-const serial = passes.reduce((time, pass) => time + pass.cost, 0);
-const ssao = document.getElementById("async-ssao");
-const lightCull = document.getElementById("async-light-cull");
-const chart = document.getElementById("async-chart");
-const time = document.getElementById("async-time");
-const dependencyCount = document.getElementById("async-dependencies");
-const note = document.getElementById("async-explain");
-
-function make(tag, className, text) {
-  const element = document.createElement(tag);
-  element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function track(label, kind) {
-  const row = make("div", `async-row ${kind}`);
-  const lane = make("div", "async-track");
-  row.append(make("span", "async-lane", label), lane);
-  chart.append(row);
-  return lane;
-}
-
-chart.style.setProperty("--async-cycles", serial);
-function position(element, start, end) {
-  element.style.setProperty("--async-start", start + 1);
-  element.style.setProperty("--async-end", end + 1);
-}
-const ticks = track("Cycle", "async-ticks");
-for (let cycle = 0; cycle < serial; cycle += 2) {
-  const tick = make("span", "async-tick", cycle);
-  position(tick, cycle, Math.min(cycle + 2, serial));
-  ticks.append(tick);
-}
-const lanes = {
-  graphics: track("Graphics", "async-row-graphics"),
-  compute: track("Compute", "async-row-compute"),
-};
-const bars = passes.map(pass => {
-  const block = make("span", "async-pass", pass.name);
-  block.classList.toggle("async-pass-movable", pass.movable === true);
-  return block;
-});
-
-function render() {
-  const compute = new Set();
-  if (ssao.checked) compute.add(passes.findIndex(pass => pass.name === "SSAO"));
-  if (lightCull.checked) compute.add(passes.findIndex(pass => pass.name === "Light Cull"));
-  const available = { graphics: 0, compute: 0 };
-  const endTimes = [];
-  let dependencies = 0;
-  passes.forEach((pass, index) => {
-    const onCompute = compute.has(index);
-    const queue = onCompute ? "compute" : "graphics";
-    const start = Math.max(available[queue], ...pass.deps.map(id => endTimes[id]));
-    const end = start + pass.cost;
-    endTimes[index] = end;
-    available[queue] = end;
-
-    const block = bars[index];
-    position(block, start, end);
-    block.title = `${pass.name} · ${queue} · cycles ${start}–${end}`;
-    block.classList.toggle("async-pass-lighting", pass.name === "Lighting" && compute.size > 0);
-    lanes[queue].append(block);
-
-    for (const dependency of pass.deps) {
-      if (compute.has(dependency) !== onCompute) dependencies++;
-    }
-  });
-
-  const finish = Math.max(...endTimes);
-  const saved = serial - finish;
-  time.textContent = `${finish} cycles${saved ? ` · ${saved} saved` : ""}`;
-  dependencyCount.textContent = dependencies;
-  if (compute.size === 2) {
-    note.textContent = `Compute runs both passes in sequence. Lighting still waits for both, so the frame stays at ${serial} cycles.`;
-  } else if (ssao.checked) {
-    note.textContent = "SSAO overlaps Light Cull. Lighting can start as soon as both finish.";
-  } else if (lightCull.checked) {
-    note.textContent = "Light Cull overlaps graphics work. Lighting can start as soon as SSAO finishes.";
-  } else {
-    note.textContent = "Both passes run on Graphics. Move one to Compute to see what can overlap.";
-  }
-}
-
-ssao.addEventListener("change", render);
-lightCull.addEventListener("change", render);
-render();
-</script>

@@ -1,0 +1,6 @@
+{{ define "main" }}
+  <div class="site-editorial site-archive">
+    {{ partial "articles/archive-header.html" . }}
+    {{ range .Pages.ByTitle }}{{ partial "series/section.html" . }}{{ end }}
+  </div>
+{{ end }}

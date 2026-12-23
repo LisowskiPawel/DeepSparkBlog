@@ -1,28 +1,16 @@
 {{ define "main" }}
-  {{ $seriesPages := where .RegularPages "Params.series" "intersect" (slice "Frame Graph") }}
-  {{ $otherPages := complement $seriesPages .RegularPages }}
+  {{ $series := site.Taxonomies.series.Alphabetical }}
+  {{ $standalone := slice }}
+  {{ range .RegularPages.ByDate.Reverse }}
+    {{ if not (.GetTerms "series") }}{{ $standalone = $standalone | append . }}{{ end }}
+  {{ end }}
   <div class="site-editorial site-archive">
-    <header class="site-section-heading site-archive-intro section-surface section-surface--chapter">
-      <h1 id="archive-title">{{ .Title }}</h1>
-      <p>{{ .Description }}</p>
-    </header>
-    {{ if eq .Path "/posts/series/frame-graph" }}
-      {{ partial "frame-graph-series.html" (dict "headingID" "archive-title" "cardLevel" 2) }}
-    {{ else }}
-      {{ partial "frame-graph-series.html" (dict "heading" "Frame Graph Series" "showIntro" true) }}
-    {{ end }}
-    {{ with $otherPages }}
-      <section class="site-series" aria-labelledby="other-posts">
-        <div class="site-section-heading"><h2 id="other-posts">More articles</h2></div>
-        <ul class="site-article-list">
-          {{ range .ByDate.Reverse }}
-            <li>
-              <a href="{{ .RelPermalink }}">
-                <div><h3>{{ .Title }}{{ if .Draft }} <small>(draft)</small>{{ end }}</h3><p>{{ .Description }}</p></div>
-              </a>
-            </li>
-          {{ end }}
-        </ul>
+    {{ partial "articles/archive-header.html" . }}
+    {{ range $series }}{{ partial "series/section.html" .Page }}{{ end }}
+    {{ with $standalone }}
+      <section class="ds-posts-series"{{ if $series }} aria-labelledby="other-posts"{{ else }} aria-labelledby="archive-title"{{ end }}>
+        {{ if $series }}<header class="ds-posts-series-heading"><h2 id="other-posts">More articles</h2></header>{{ end }}
+        {{ partial "articles/cards.html" (dict "pages" . "headingLevel" (cond (not $series) 2 3)) }}
       </section>
     {{ end }}
   </div>

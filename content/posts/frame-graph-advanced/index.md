@@ -9,13 +9,15 @@ tags: ["rendering", "frame-graph", "gpu", "architecture"]
 categories: ["analysis"]
 series: ["Frame Graph"]
 weight: 3
+seriesLinkTitle: "Beyond MVP"
+coverArt: {template: "frame-graph-advanced", label: "Beyond MVP", color: "#F59E0B"}
 summary: "How the frame graph compiler schedules async compute across GPU queues and splits barrier transitions to hide cache-flush latency."
 listImage: "images/thumbnails/frame-graph-advanced.svg"
 showTableOfContents: true
 keywords: ["async compute", "split barriers", "GPU queue", "fence minimization", "render graph optimization", "Vulkan", "D3D12"]
 ---
 
-[Part I](/posts/frame-graph-theory/) covered the core (sorting, culling, barriers, aliasing) and [Part II](/posts/frame-graph-build-it/) built it in C++. The same DAG enables the compiler to go further. It can schedule independent work across GPU queues and split barrier transitions to hide cache-flush latency.
+[Part I]({{< relref "posts/frame-graph-theory" >}}) covered the core (sorting, culling, barriers, aliasing) and [Part II]({{< relref "posts/frame-graph-build-it" >}}) built it in C++. The same DAG enables the compiler to go further. It can schedule independent work across GPU queues and split barrier transitions to hide cache-flush latency.
 
 <section class="article-band">
 
@@ -31,7 +33,7 @@ The compiler needs to answer one question for every pair of passes: **can these 
 
 The algorithm is called **reachability analysis**: for each pass, the compiler figures out every other pass it can eventually reach by following edges forward through the DAG. If pass A can reach pass B (or B can reach A), they're dependent. If neither can reach the other, they're **independent** and safe to run on separate queues.
 
-{{< interactive-async >}}
+{{< interactive-async id="async-widget" >}}
 
 </section>
 
@@ -107,7 +109,7 @@ Solving fences is the easy part. The compiler handles that. The harder question 
 
 ## Split Barriers
 
-With a regular transition barrier, the GPU must finish changing a texture’s state before it can read that texture in the destination pass. A **split barrier** lets the GPU start the transition earlier, after the last write, so it can overlap that work with passes that use other resources.
+With a regular transition barrier, the GPU must finish changing a texture’s state before it can read that texture in the destination pass. A **split barrier** lets the GPU start the transition after the last access in the old state and finish it before the first access in the new state. Work on unrelated resources can run in between. [Direct3D 12 split barriers](https://learn.microsoft.com/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#split-barriers)
 
 <figure class="split-barrier" aria-labelledby="split-barrier-caption">
   <figcaption id="split-barrier-caption" class="split-barrier-caption">
@@ -177,7 +179,7 @@ Since the frame graph is a DAG, every dependency is explicitly encoded in the st
 
 In this deferred-rendering example, each edge represents a resource one pass writes and another reads.
 
-{{< interactive-full-pipeline >}}
+{{< interactive-full-pipeline id="pipeline-widget" >}}
 
 <section class="article-subsection">
 

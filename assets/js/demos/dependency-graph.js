@@ -138,10 +138,10 @@ function setupGraph(widget, render) {
 }
 
 function setupSort(widget) {
-  const next = widget.querySelector("#topo-next");
+  const next = widget.querySelector('[data-demo-part="topo-next"]');
   const reset = widget.querySelector("[data-graph-reset]");
-  const note = widget.querySelector("#topo-explain");
-  const output = widget.querySelector("#topo-output");
+  const note = widget.querySelector('[data-demo-part="topo-explain"]');
+  const output = widget.querySelector('[data-demo-part="topo-output"]');
   const slots = passes.map((_, index) => {
     const item = document.createElement("li");
     const number = document.createElement("span");
@@ -214,9 +214,9 @@ function setupSort(widget) {
 }
 
 function setupCulling(widget) {
-  const control = widget.querySelector("#dag-ssao");
-  const note = widget.querySelector("#dag-explain");
-  const count = widget.querySelector("#dag-active");
+  const control = widget.querySelector('[data-demo-part="dag-ssao"]');
+  const note = widget.querySelector('[data-demo-part="dag-explain"]');
+  const count = widget.querySelector('[data-demo-part="dag-active"]');
 
   function render(draw) {
     const edges = control.checked ? links : links.filter(edge => edge !== aoInput);

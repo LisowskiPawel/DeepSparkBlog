@@ -378,56 +378,19 @@ html.dark { color-scheme: dark; }
   height: auto;
 }
 
+.article-card-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 20 / 9;
+  object-fit: cover;
+}
+
 @media (max-width: 38rem) {
   .ds-posts-series-list { grid-template-columns: 1fr; }
 }
 
-.site-archive .ds-posts-series + .site-series {
-  padding-bottom: clamp(1.75rem, 4vw, 3rem);
-}
-
-.site-editorial .site-article-list {
-  border-top: 1px solid var(--site-rule);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.site-editorial .site-article-list li {
-  margin: 0;
-  padding: 0;
-}
-
-.site-editorial .site-article-list a {
-  display: flex;
-  gap: clamp(.85rem, 3vw, 2rem);
-  align-items: baseline;
-  padding: 1.15rem .4rem;
-  border-bottom: 1px solid var(--site-rule);
-  color: inherit;
-  background: none;
-  text-decoration: none;
-  box-shadow: none;
-}
-
-.site-editorial .site-article-list a:hover,
-.site-editorial .site-article-list a:focus-visible {
-  background: var(--site-surface);
-}
-
-.site-editorial .site-article-list h3 {
-  margin: 0;
-  color: var(--site-ink);
-  font-size: var(--site-item-size);
-  font-weight: var(--site-section-weight);
-}
-
-.site-editorial .site-article-list p {
-  margin: .35rem 0 0;
-  color: var(--site-muted);
-  font-size: var(--site-small-size);
-  line-height: 1.55;
-}
+.site-archive > .ds-posts-series + .ds-posts-series { padding-top: 0; }
 
 :focus-visible {
   outline: 2px solid var(--site-accent);

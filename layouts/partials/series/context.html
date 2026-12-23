@@ -1,0 +1,11 @@
+{{ $context := dict }}
+{{ range first 1 (.GetTerms "series") }}
+  {{ $series := . }}
+  {{ $parts := .RegularPages.ByWeight }}
+  {{ range $index, $part := $parts }}
+    {{ if $part.Eq $ }}
+      {{ $context = dict "series" $series "parts" $parts "index" $index }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ return $context }}

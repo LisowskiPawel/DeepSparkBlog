@@ -1,6 +1,6 @@
 # Deep Spark
 
-[Deep Spark](https://stoleckipawel.dev/) is Paweł Lisowski’s graphics engineering blog. The four-part [Frame Graph series](https://stoleckipawel.dev/posts/series/frame-graph/) covers scheduling, a runnable C++17 model, async compute, and Unreal Engine’s Render Dependency Graph.
+[Deep Spark](https://lisowskipawel.dev/) is Paweł Lisowski’s graphics engineering blog. The four-part [Frame Graph series](https://lisowskipawel.dev/posts/series/frame-graph/) covers scheduling, a runnable C++17 model, async compute, and Unreal Engine’s Render Dependency Graph.
 
 ## Run locally
 

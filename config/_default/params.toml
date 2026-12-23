@@ -39,5 +39,5 @@ defaultSocialImage = "images/FrameGraphSeries.png"
 
 [umamiAnalytics]
   websiteid = "7a9b3579-eefc-45f3-9358-ea450ce0a0ac"
-  dataDomains = "stoleckipawel.dev"
+  dataDomains = "lisowskipawel.dev"
   enableTrackEvent = true

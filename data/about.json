@@ -35,7 +35,7 @@
       "caption": "World War 3 · The Farm 51",
       "link": "https://www.artstation.com/artwork/N5K5qb",
       "poster": "images/water-poster.jpg",
-      "animation": "images/water.gif"
+      "preview": "images/about/water-preview.mp4"
     },
     {
       "title": "Screen Space Ambient Occlusion",
@@ -72,7 +72,7 @@
       "caption": "World War 3 · The Farm 51",
       "link": "https://www.artstation.com/artwork/4XJLvn",
       "poster": "images/simulation-poster.jpg",
-      "animation": "images/simulation.gif"
+      "preview": "images/about/simulation-preview.mp4"
     }
   ],
   "talks": [

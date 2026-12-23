@@ -35,28 +35,25 @@
     <div class="about-band-inner">
       <h2 id="rendering-work">Contribution Examples</h2>
       <div class="portfolio-grid">
-        {{ range $index, $project := $portfolio.projects }}
-          <div class="portfolio-item">
-            <a class="portfolio-card" href="{{ .link }}">
-              {{ with .poster }}
-                <img class="pf-gif-poster" id="project-preview-{{ $index }}" src="{{ . | relURL }}" alt="" loading="lazy" decoding="async">
-              {{ else }}
-                <div class="pf-slides">
-                  {{ range $index, $image := .images }}
-                    <img class="pf-slide" {{ if not $index }}src="{{ $image | relURL }}"{{ else }}data-src="{{ $image | relURL }}"{{ end }} alt="" loading="lazy" decoding="async">
-                  {{ end }}
-                </div>
-              {{ end }}
-              <div class="portfolio-caption">
-                <h3 class="title">{{ .title }}</h3>
-                <p class="tag">{{ .caption }}</p>
+        {{ range $portfolio.projects }}
+          <a class="portfolio-card" href="{{ .link }}">
+            {{ if .poster }}
+              <div class="pf-media">
+                <img src="{{ .poster | relURL }}" alt="" loading="lazy" decoding="async">
+                {{ with .preview }}<video muted playsinline preload="none" aria-hidden="true" data-src="{{ . | relURL }}"></video>{{ end }}
               </div>
-            </a>
-            {{ with .animation }}
-              <button type="button" class="site-control pf-preview-button" data-animation="{{ . | relURL }}"
-                aria-controls="project-preview-{{ $index }}" aria-label="Play preview: {{ $project.title }}" hidden>Play preview</button>
+            {{ else }}
+              <div class="pf-media pf-slides">
+                {{ range $index, $image := .images }}
+                  <img class="pf-slide" {{ if not $index }}src="{{ $image | relURL }}"{{ else }}data-src="{{ $image | relURL }}"{{ end }} alt="" loading="lazy" decoding="async">
+                {{ end }}
+              </div>
             {{ end }}
-          </div>
+            <div class="portfolio-caption">
+              <h3 class="title">{{ .title }}</h3>
+              <p class="tag">{{ .caption }}</p>
+            </div>
+          </a>
         {{ end }}
       </div>
     </div>

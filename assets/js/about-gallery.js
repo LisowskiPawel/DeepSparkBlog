@@ -1,71 +1,99 @@
 (() => {
+  const media = [...document.querySelectorAll(".portfolio-card .pf-media")];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const settleTime = 240;
+  let active;
+  let timer;
 
-  function loadSlides(gallery) {
-    if (reducedMotion.matches || gallery.dataset.loaded) return;
-    gallery.dataset.loaded = "true";
+  function pause() {
+    if (!active) return;
+    active.classList.remove("pf-playing");
+    active.querySelector("video")?.pause();
+    active = undefined;
+  }
 
-    const slides = [...gallery.querySelectorAll("img")];
-    Promise.all(slides.map((image) => {
-      if (image.dataset.src) {
+  async function show(target) {
+    const video = target.querySelector("video");
+    if (video) {
+      if (video.ended || video.error) return;
+      if (!video.src) video.src = video.dataset.src;
+      try {
+        await video.play();
+        if (active === target) target.classList.add("pf-video-ready");
+        else video.pause();
+      } catch {
+        // A blocked or failed preview leaves the existing poster in place.
+      }
+      return;
+    }
+
+    if (target.dataset.slidesRequested) return;
+    const slides = [...target.querySelectorAll("img[data-src]")];
+    if (!slides.length) return;
+    target.dataset.slidesRequested = "true";
+
+    try {
+      await Promise.all(slides.map((image, index) => {
         image.loading = "eager";
         image.src = image.dataset.src;
-      }
-      return image.decode();
-    })).then(() => gallery.classList.add("pf-animated"))
-      .catch(() => {
-        const firstDecoded = slides.find((image) => image.naturalWidth > 0);
-        firstDecoded?.classList.add("pf-static");
-      });
+        image.style.setProperty("--slide-delay", `${(index + 1) * 3600 / slides.length}ms`);
+        return image.decode();
+      }));
+      target.classList.add("pf-slides-ready");
+    } catch {
+      // Keep the first frame if a slide could not be decoded.
+    }
+  }
+
+  function update() {
+    if (document.hidden || reducedMotion.matches) {
+      pause();
+      return;
+    }
+
+    const center = window.innerHeight / 2;
+    const candidates = media.flatMap((target) => {
+      const { top, bottom, height } = target.getBoundingClientRect();
+      const visible = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+      if (height <= 0 || visible < height * .6) return [];
+
+      const distance = Math.abs(top + height / 2 - center);
+      const focused = target.closest(".portfolio-card") === document.activeElement;
+      if (!focused && distance > center * .5) return [];
+
+      return [{ target, distance, focused, hasVideo: Boolean(target.querySelector("video")) }];
+    });
+    candidates.sort((a, b) => Number(b.focused) - Number(a.focused) ||
+      a.distance - b.distance || Number(b.hasVideo) - Number(a.hasVideo));
+
+    const next = candidates[0]?.target;
+    if (next === active) return;
+    pause();
+    if (!next) return;
+
+    active = next;
+    active.classList.add("pf-playing");
+    show(active);
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(update, settleTime);
   }
 
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        target.classList.toggle("pf-visible", isIntersecting);
-        if (isIntersecting) loadSlides(target);
-      }
-    });
-    document.querySelectorAll(".pf-slides").forEach((gallery) => observer.observe(gallery));
+      if (entries.some((entry) => entry.target === active && entry.intersectionRatio < .4)) pause();
+      schedule();
+    }, { threshold: [.4, .6] });
+    media.forEach((target) => observer.observe(target));
   }
 
-  document.querySelectorAll(".pf-preview-button").forEach((button) => {
-    const image = document.getElementById(button.getAttribute("aria-controls"));
-    if (!image) return;
-    const poster = image.src;
-    const title = button.parentElement.querySelector("h3").textContent;
-    let playing = false;
-    function setAction(label) {
-      button.textContent = label;
-      button.setAttribute("aria-label", `${label}: ${title}`);
-    }
-
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-      if (button.hasAttribute("aria-busy")) return;
-      if (playing) {
-        image.src = poster;
-        playing = false;
-        setAction("Play preview");
-        return;
-      }
-
-      button.setAttribute("aria-busy", "true");
-      button.setAttribute("aria-disabled", "true");
-      setAction("Loading preview…");
-      const animation = new Image();
-      animation.src = button.dataset.animation;
-      try {
-        await animation.decode();
-        image.src = animation.src;
-        playing = true;
-        setAction("Stop preview");
-      } catch {
-        setAction("Retry preview");
-      } finally {
-        button.removeAttribute("aria-busy");
-        button.removeAttribute("aria-disabled");
-      }
-    });
-  });
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  document.addEventListener("focusin", schedule);
+  document.addEventListener("focusout", schedule);
+  document.addEventListener("visibilitychange", update);
+  reducedMotion.addEventListener("change", update);
+  schedule();
 })();

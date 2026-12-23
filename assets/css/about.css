@@ -67,49 +67,41 @@
 @media (max-width: 600px) {
   .portfolio-grid { grid-template-columns: 1fr; }
 }
-.portfolio-item { min-width: 0; }
-.portfolio-card img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
-}
-/* ── Slideshow container ─────────────────────────────────────── */
-.pf-slides {
+.portfolio-card { min-width: 0; }
+
+.pf-media {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--site-surface);
-  display: block;
   contain: strict;
 }
-.pf-slide {
+
+.pf-media :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
   object-fit: cover;
-  opacity: 0;
 }
-.pf-slide:first-child, .pf-slide.pf-static { opacity: 1; }
+
+.pf-media video,
+.pf-slide:not(:first-child) { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .portfolio-card:is(:hover, :focus-visible) .pf-animated.pf-visible .pf-slide {
-    animation: pf-fade 7.5s linear var(--slide-delay, 0s) infinite both;
+  .pf-media video { transition: opacity .28s ease-out; }
+  .pf-video-ready video { opacity: 1; }
+  .pf-slides-ready .pf-slide:not(:first-child) {
+    animation: pf-reveal .6s ease-out var(--slide-delay) both paused;
   }
+  .pf-playing .pf-slide:not(:first-child) { animation-play-state: running; }
 }
-.pf-slide:nth-child(1) { --slide-delay: -.75s; }
-.pf-slide:nth-child(2) { --slide-delay: 1.75s; }
-.pf-slide:nth-child(3) { --slide-delay: 4.25s; }
-@keyframes pf-fade {
-  0%      { opacity: 0; }
-  10%     { opacity: 1; }
-  56.67%  { opacity: 1; }
-  66.67%  { opacity: 0; }
-  100%    { opacity: 0; }
-}
-/* ── Games showcase ────────────────────────────────────────── */
+
+@keyframes pf-reveal { to { opacity: 1; } }
+
+/* Games showcase */
 .games-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -153,7 +145,7 @@
   scroll-margin-top: 5rem;
 }
 
-.about-page :is(.game-card img, .portfolio-card > img, .pf-slides, .talk-thumb) {
+.about-page :is(.game-card img, .pf-media, .talk-thumb) {
   background: var(--site-surface);
   border-radius: var(--site-radius);
 }
@@ -182,14 +174,6 @@
   color: var(--site-accent);
   text-decoration: underline;
   text-underline-offset: .18em;
-}
-
-.pf-preview-button {
-  justify-content: flex-start;
-  min-inline-size: 8.5rem;
-  min-block-size: 2rem;
-  margin-bottom: .35rem;
-  background: var(--site-surface);
 }
 
 article:has(.about-page) #single_header { display: none; }

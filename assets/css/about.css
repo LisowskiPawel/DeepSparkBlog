@@ -18,13 +18,13 @@
 
 .about-hero {
   display: grid;
-  grid-template-columns: minmax(0, 34rem) clamp(13rem, 22vw, 16rem);
+  grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
   max-width: var(--site-content-width);
   margin: 0 auto;
   padding-top: var(--site-page-space);
-  line-height: 1.7;
+  line-height: var(--site-reading-leading);
 }
 .about-hero-text { min-width: 0; }
 .about-hero-text p {
@@ -41,6 +41,10 @@
   line-height: 1.12;
 }
 .about-hero-text p:last-child { margin-bottom: 0; }
+.about-hero-photo {
+  width: min(100%, 16rem);
+  justify-self: center;
+}
 .about-hero-photo img {
   width: 100%;
   aspect-ratio: 3 / 4;

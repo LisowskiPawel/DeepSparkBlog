@@ -15,10 +15,6 @@ showTableOfContents: true
 keywords: ["async compute", "split barriers", "GPU queue", "fence minimization", "render graph optimization", "Vulkan", "D3D12"]
 ---
 
-<div class="ds-series-nav">
-📖 <strong>Part III of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <a href="../frame-graph-build-it/">Build It</a> → <em>Beyond MVP</em> → <a href="../frame-graph-production/">Production Engines</a>
-</div>
-
 [Part I](/posts/frame-graph-theory/) covered the core (sorting, culling, barriers, aliasing) and [Part II](/posts/frame-graph-build-it/) built it in C++. The same DAG enables the compiler to go further. It can schedule independent work across GPU queues and split barrier transitions to hide cache-flush latency.
 
 ## Async Compute
@@ -89,45 +85,31 @@ Solving fences is the easy part. The compiler handles that. The harder question 
 
 ## Split Barriers
 
-Async compute hides latency by overlapping work across *queues*. Split barriers achieve the same effect on a *single queue*, by spreading one resource transition across multiple passes instead of stalling on it.
+With a regular transition barrier, the GPU must finish changing a texture’s state before it can read that texture in the destination pass. A **split barrier** lets the GPU start the transition earlier, after the last write, so it can overlap that work with passes that use other resources.
 
-A **regular barrier** does a cache flush, state change, and cache invalidate in one blocking command: the GPU finishes the source pass, stalls while the transition completes, then starts the next pass. Every microsecond of that stall is wasted.
-
-A **split barrier** breaks the transition into two halves and spreads them apart:
-
-<figure class="split-barrier" aria-label="Split barrier timeline">
-  <div class="article-panel split-barrier-track">
-    <div class="split-phase split-source">
-      <strong>Source pass</strong>
-      <span>writes texture</span>
+<figure class="split-barrier" aria-labelledby="split-barrier-caption">
+  <figcaption id="split-barrier-caption" class="split-barrier-caption">
+    <strong>Split transition on one graphics queue</strong>
+    <span>Time <span class="split-time-arrow" aria-hidden="true"></span></span>
+  </figcaption>
+  <div class="article-panel split-timeline">
+    <span class="split-lane-label split-queue-label">GPU work</span>
+    <div class="split-cell split-source"><strong>Source pass</strong><span>Writes the texture</span></div>
+    <div class="split-cell split-pass-c"><strong>Pass C</strong><span>Uses other resources</span></div>
+    <div class="split-cell split-pass-d"><strong>Pass D</strong><span>Uses other resources</span></div>
+    <div class="split-cell split-destination"><strong>Destination pass</strong><span>Reads the texture</span></div>
+    <span class="split-lane-label split-texture-label">Texture</span>
+    <div class="split-cell split-before">Render target</div>
+    <div class="split-window">
+      <strong class="split-begin">BEGIN</strong>
+      <div class="split-cell"><strong>Transition pending</strong><span>No texture access</span></div>
+      <strong class="split-end">END</strong>
     </div>
-    <div class="split-phase split-begin">
-      <strong>BEGIN</strong>
-      <span>flush caches</span>
-    </div>
-    <div class="split-overlap">
-      <div class="split-phase">
-        <strong>Pass C</strong>
-        <span>unrelated work</span>
-      </div>
-      <div class="split-phase">
-        <strong>Pass D</strong>
-        <span>unrelated work</span>
-      </div>
-    </div>
-    <div class="split-phase split-end">
-      <strong>END</strong>
-      <span>invalidate</span>
-    </div>
-    <div class="split-phase split-destination">
-      <strong>Dest pass</strong>
-      <span>reads texture</span>
-    </div>
+    <div class="split-cell split-after">Shader resource</div>
   </div>
-  <figcaption class="split-barrier-caption">Cache flush runs in background while passes C and D execute.</figcaption>
 </figure>
 
-The passes between begin and end are the **overlap gap**, executing while the cache flush happens in the background. The compiler places these automatically: begin immediately after the source pass, end immediately before the destination.
+`BEGIN_ONLY` opens the transition after the source pass. Passes C and D can run while it’s pending because they don’t touch the texture. `END_ONLY` guarantees the transition has completed before the destination reads it. How much work overlaps depends on the GPU and workload. [Direct3D 12 documentation on split barriers](https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#split-barriers)
 
 <div class="ext-ref"><a href="https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/MiniEngine">D3D12 MiniEngine — Microsoft DirectX Samples</a> — demonstrates split barrier patterns with <code>D3D12_RESOURCE_BARRIER_FLAG_BEGIN_ONLY</code> / <code>END_ONLY</code></div>
 

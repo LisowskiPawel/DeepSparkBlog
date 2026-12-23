@@ -15,10 +15,6 @@ showTableOfContents: true
 keywords: ["frame graph C++", "render graph implementation", "topological sort", "Kahn algorithm", "barrier insertion", "memory aliasing", "resource lifetime", "GPU programming"]
 ---
 
-<div class="ds-series-nav">
-📖 <strong>Part II of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <em>Build It</em> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <a href="../frame-graph-production/">Production Engines</a>
-</div>
-
 *Part I laid out the theory: declare, compile, execute. Now we turn that blueprint into code. Three iterations, each one building on the last: v1 lays the scaffold, v2 adds dependency-driven execution order (topological sort, pass culling, and automatic barriers), and v3 introduces lifetime analysis so non-overlapping resources can share the same heap. Let's build it.*
 
 <!-- MVP progression, animated power-up timeline -->

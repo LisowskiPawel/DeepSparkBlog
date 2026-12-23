@@ -3,9 +3,9 @@
   <header class="about-hero">
     <div class="about-hero-text">
       <h1>About me</h1>
-      <p>I'm {{ site.Params.author.name }}, a rendering engineer focused on real-time graphics and performance-critical systems, building scalable rendering systems that deliver production value while fully utilizing modern hardware under strict frame budgets.</p>
-      <p>My work spans physically based rendering, real-time ray tracing, low-level graphics programming across PC and console platforms.</p>
-      <p>I enjoy working close to the metal: analyzing hardware utilization, data structures &amp; algorithms ensuring every fraction of a millisecond is accounted for.</p>
+      <p>I'm {{ site.Params.author.name }}, a rendering engineer focused on real-time graphics and performance-critical systems. I build rendering systems that scale on modern hardware within tight frame budgets.</p>
+      <p>My work spans physically based rendering, real-time ray tracing, and low-level graphics programming on PC and consoles.</p>
+      <p>I enjoy working close to the metal, from measuring GPU utilization to choosing data structures and algorithms that make better use of the frame budget.</p>
     </div>
     {{ with resources.Get site.Params.author.image }}
       <div class="about-hero-photo">
@@ -33,7 +33,7 @@
 
   <section class="about-band" aria-labelledby="rendering-work">
     <div class="about-band-inner">
-      <h2 id="rendering-work">Rendering work</h2>
+      <h2 id="rendering-work">Contribution Examples</h2>
       <div class="portfolio-grid">
         {{ range $index, $project := $portfolio.projects }}
           <div class="portfolio-item">

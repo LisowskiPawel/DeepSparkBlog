@@ -15,15 +15,11 @@ showTableOfContents: true
 keywords: ["UE5 RDG", "Render Dependency Graph", "Frostbite frame graph", "parallel command recording", "bindless rendering", "production rendering"]
 ---
 
-<div class="ds-series-nav">
-📖 <strong>Part IV of IV.</strong>&ensp; <a href="../frame-graph-theory/">Theory</a> → <a href="../frame-graph-build-it/">Build It</a> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <em>Production Engines</em>
-</div>
-
 [Part III](/posts/frame-graph-advanced/) showed how the compiler can go further: async compute and split barriers. But our MVP still lives in a vacuum: one thread, one queue, resources that vanish between frames.
 
 Production renderers operate at a different scale entirely. They run many passes, record commands across a **thread pool**, pool heaps that persist for the lifetime of the application, and integrate graph-managed code alongside rendering paths that exist outside the graph.
 
-This article cracks open **UE5's RDG** and **Frostbite's FrameGraph** to see how they bridge that gap, then maps out the concrete steps from MVP to production.
+This article compares **UE5’s RDG** and **Frostbite’s FrameGraph**, then maps out what changes between the prototype and a production renderer.
 
 ## Declare: Pass & Resource Registration
 

@@ -40,6 +40,7 @@ article:has(.contact-hero) > section > div {
   margin: 0;
   color: var(--site-copy);
   font-size: var(--site-body-size);
+  line-height: var(--site-reading-leading);
 }
 
 .contact-email-card {

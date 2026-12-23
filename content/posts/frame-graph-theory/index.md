@@ -15,24 +15,22 @@ showTableOfContents: true
 keywords: ["frame graph", "render graph", "render pass", "DAG", "topological sort", "GPU barriers", "resource aliasing", "VRAM", "Vulkan", "D3D12"]
 ---
 
-<div class="ds-series-nav">
-📖 <strong>Part I of IV.</strong>&ensp; <em>Theory</em> → <a href="../frame-graph-build-it/">Build It</a> → <a href="../frame-graph-advanced/">Beyond MVP</a> → <a href="../frame-graph-production/">Production Engines</a>
-</div>
+Every frame has a scheduling problem: which passes can run in parallel, which buffers can share memory, and which barriers are needed.
 
-Behind every smooth frame is a complex scheduling problem: which passes can run in parallel, which buffers can reuse the same memory, and which barriers are actually necessary. Frame graphs solve it: declare what each pass reads and writes, and the graph handles the rest. This series breaks down the theory, builds a real implementation in C++, and shows how the same ideas scale to production engines like UE5's RDG.
+A frame graph starts with what each pass reads and writes. The compiler uses those declarations to find dependencies and build a schedule. This series follows that idea from a C++ prototype to Unreal Engine’s Render Dependency Graph (RDG).
 
 <dl class="frame-graph-overview">
   <div>
-    <dt>Learn Theory</dt>
-    <dd>What a frame graph is, why every engine uses one, and how each piece works</dd>
+    <dt>Learn the theory</dt>
+    <dd>What a frame graph is and how its parts work together.</dd>
   </div>
   <div>
-    <dt>Build MVP</dt>
-    <dd>Working C++ frame graph, from scratch to prototype in ~500 lines</dd>
+    <dt>Build a prototype</dt>
+    <dd>Implement a working frame graph in C++.</dd>
   </div>
   <div>
-    <dt>Map to UE5</dt>
-    <dd>Every piece maps to RDG. Read the source with confidence.</dd>
+    <dt>Explore UE5</dt>
+    <dd>See how these ideas appear in Unreal’s Render Dependency Graph.</dd>
   </div>
 </dl>
 
@@ -348,7 +346,7 @@ Once every pass has declared its resources and dependencies, the compiler takes 
 
 Before the GPU can execute anything, the compiler needs to turn the DAG into an ordered schedule. The rule is simple: **no pass runs before the passes it depends on**. This is called a **topological sort**.
 
-The input is the raw edge set from the declare step: every read/write dependency between passes. The output is a flat list of passes in an order that respects all of them. If pass A writes a resource that pass B reads, A will always appear before B. If two passes share no dependencies, either order is valid, and the compiler is free to pick whichever is cheaper. This isn't a fixed ordering you design upfront. It's derived automatically from the declared edges, so adding or removing a pass never requires manual re-sequencing.
+The compiler starts with the read and write dependencies from the declare step. If pass A writes a resource that pass B reads, A must come first. If neither pass depends on the other, directly or indirectly, either order is valid. The compiler derives the order from the graph, so adding or removing a pass doesn’t require manual resequencing.
 
 One common topological sort is **Kahn's algorithm**. Think of it like a to-do list where you can only start a task once all its prerequisites are done:
 
@@ -359,7 +357,7 @@ One common topological sort is **Kahn's algorithm**. Think of it like a to-do li
 
 {{< interactive-toposort >}}
 
-**Sorting bonus: fewer state switches.** Kahn's algorithm often has several passes ready at the same time, which gives the compiler freedom to choose among them. A sort-time heuristic can use that freedom to group passes that share GPU state, reducing expensive context rolls. A topological sort doesn't just guarantee correctness. It creates scheduling slack the compiler can exploit for performance.
+**Fewer state switches.** When several passes are ready, the compiler can schedule passes that share GPU state together. That can reduce costly state changes while preserving dependency order.
 
 ### Culling
 

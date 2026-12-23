@@ -31,7 +31,7 @@
     </div>
 
     <!-- Focus view -->
-    <div class="pipe-focus-wrap" id="pipe-focus-wrap">
+    <div class="pipe-focus-wrap">
       <div class="pipe-focus-header" id="pipe-focus-header">
         <span class="pipe-focus-title" id="pipe-focus-title">Select a pass above</span>
         <span class="pipe-focus-badge" id="pipe-focus-badge"></span>
@@ -44,7 +44,7 @@
     </div>
 
     <div class="pipe-stats" id="pipe-stats"></div>
-    <div class="pipe-detail" id="pipe-detail"></div>
+    <div class="widget-note" id="pipe-detail"></div>
   </div>
 </div>
 
@@ -61,43 +61,34 @@
 }
 
 /* Minimap */
-.pipe-minimap-wrap{margin:.5em 0;border:1px solid var(--color-neutral-200,#e5e5e5);border-radius:10px;overflow:hidden}
-:is(.dark,.scheme-congo) .pipe-minimap-wrap{border-color:var(--color-neutral-700)}
-.pipe-minimap-label{padding:.45em .8em;font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.6;border-bottom:1px solid var(--color-neutral-200,#e5e5e5)}
-:is(.dark,.scheme-congo) .pipe-minimap-label{border-color:var(--color-neutral-700)}
+.pipe-minimap-wrap{margin:.5em 0}
+.pipe-minimap-label{padding:.45em .8em;font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--site-muted)}
 .pipe-minimap-hint{font-weight:400;text-transform:none;letter-spacing:normal}
 .pipe-minimap-container{overflow-x:auto;padding:.3em;-webkit-overflow-scrolling:touch}
 #pipe-minimap{display:block;min-height:120px}
 
 /* Focus view */
-.pipe-focus-wrap{margin:.7em 0;border:1px solid var(--color-neutral-200,#e5e5e5);border-radius:10px;overflow:hidden;background:var(--color-neutral-50,#fafafa);transition:border-color .3s}
-.pipe-focus-wrap.pipe-focus-active{border-color:rgba(var(--ds-info-rgb),.35)}
-:is(.dark,.scheme-congo) .pipe-focus-wrap{background:var(--color-neutral-800);border-color:var(--color-neutral-700)}
-.pipe-focus-header{padding:.5em .9em;border-bottom:1px solid rgba(var(--ds-info-rgb),.15);display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.pipe-focus-wrap{margin:.7em 0;border-top:1px solid var(--site-rule);padding-top:.4em}
+.pipe-focus-header{padding:.5em .9em;display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
 .pipe-focus-title{font-weight:800;font-size:1.05em}
-.pipe-focus-badge{font-size:.75em;font-weight:600;padding:.2em .6em;border-radius:999px;display:inline-block}
+.pipe-focus-badge{font-size:.75em;font-weight:650;color:var(--pass-color,var(--site-muted))}
 .pipe-focus-body{padding:.6em}
 #pipe-focus-svg{display:block;width:100%;margin-bottom:.5em}
 .pipe-focus-info{font-size:.86em;line-height:1.65;margin-bottom:.4em}
 .pipe-focus-resources{font-size:.82em}
 
 .pipe-res-table{width:100%;border-collapse:collapse;margin:.3em 0}
-.pipe-res-table th,.pipe-res-table td{padding:.35em .6em;text-align:left;border-bottom:1px solid var(--color-neutral-200,#e5e5e5)}
-:is(.dark,.scheme-congo) .pipe-res-table th,:is(.dark,.scheme-congo) .pipe-res-table td{border-color:var(--color-neutral-700)}
-.pipe-res-table th{font-weight:700;font-size:.85em;opacity:.6;text-transform:uppercase;letter-spacing:.03em}
+.pipe-res-table th,.pipe-res-table td{padding:.35em .6em;text-align:left;border-bottom:1px solid var(--site-rule)}
+.pipe-res-table th{font-weight:700;font-size:.85em;color:var(--site-muted);text-transform:uppercase;letter-spacing:.03em}
 .pipe-res-access{display:inline-block;padding:.15em .45em;border-radius:4px;font-size:.85em;font-weight:600;margin:.08em .1em}
-.pipe-res-read{background:rgba(var(--ds-info-rgb),.1);color:var(--ds-info);border:1px solid rgba(var(--ds-info-rgb),.2)}
-.pipe-res-write{background:rgba(var(--ds-danger-rgb),.1);color:var(--ds-danger);border:1px solid rgba(var(--ds-danger-rgb),.2)}
-:is(.dark,.scheme-congo) .pipe-res-read{background:rgba(var(--ds-info-rgb),.15);color:#93c5fd}
-:is(.dark,.scheme-congo) .pipe-res-write{background:rgba(var(--ds-danger-rgb),.15);color:#fca5a5}
+.pipe-res-read{background:rgba(var(--ds-info-rgb),.12);color:var(--ds-info-light)}
+.pipe-res-write{background:rgba(var(--ds-danger-rgb),.12);color:var(--ds-danger)}
 
 /* Stats */
 .pipe-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:.4em;margin:.6em 0;font-size:.8em}
-.pipe-stat{padding:.45em .6em;border-radius:6px;text-align:center;font-weight:600;border:1px solid}
+.pipe-stat{padding:.45em .6em;border-radius:var(--site-radius);text-align:center;background:var(--site-bg)}
 .pipe-stat-val{font-size:1.2em;font-weight:700;display:block;margin-bottom:.05em;color:var(--site-ink)}
 .pipe-stat-lbl{font-size:.82em;color:var(--site-muted);font-weight:500}
-
-.pipe-detail{font-size:.84em;line-height:1.65;margin:.5em 0;padding:.55em .8em;border-radius:var(--site-radius);background:var(--site-bg);min-height:1.4em}
 
 /* Minimap node hover */
 #pipe-minimap .mm-node{cursor:pointer}
@@ -111,8 +102,7 @@ const C={
   alive:"var(--ds-success)",dead:"#6b7280",output:"var(--ds-warn)",async:"var(--ds-code)",
   edge:"var(--ds-info)",edgeOff:"#9ca3af",barrier:"var(--ds-danger)",
   alias:["var(--ds-info)","var(--ds-code)","var(--ds-pink)","var(--ds-warn)","var(--ds-teal)","var(--ds-danger)","var(--ds-success)","var(--ds-indigo)"],
-  focusBg:function(){return isDark()?"#1e1b2e":"#faf8ff"},
-  mmBg:function(){return isDark()?"#1a1a2e":"#fafafa"},
+  graphBg:"var(--site-bg)",
   text:function(){return isDark()?"#e5e7eb":"#1f2937"},
   textMuted:function(){return isDark()?"#9ca3af":"#6b7280"},
 };
@@ -399,7 +389,7 @@ function renderMinimap(opts){
   defs.append(hpat);
   svg.append(defs);
 
-  svg.append(el("rect",{x:0,y:0,width:W,height:H,fill:C.mmBg(),rx:6}));
+  svg.append(el("rect",{x:0,y:0,width:W,height:H,fill:C.graphBg,rx:6}));
   passes.forEach(function(p){p.mx=MM_PAD+p.col*MM_CG;p.my=MM_PAD+p.row*MM_RG});
 
   /* Precompute alive-only order for topo badges */
@@ -475,18 +465,11 @@ function renderMinimap(opts){
     var maxChars=11;
     var label=p.name.length>maxChars?p.name.slice(0,maxChars-1)+"\u2026":p.name;
 
-    /* selection ring */
-    if(isSel){
-      svg.append(el("rect",{x:p.mx-3,y:p.my-3,width:MM_NW+6,height:MM_NH+6,rx:11,
-        fill:"none",stroke:"#fff","stroke-width":"2",opacity:"0.7"}));
-    }
-
     if(!isAlive&&opts.cull){
       /* ── Culled pass: dramatic fade + crosshatch + red X ── */
-      g.append(el("rect",{x:p.mx,y:p.my,width:MM_NW,height:MM_NH,rx:8,
-        fill:C.dead,opacity:"0.1",stroke:"#4b5563","stroke-width":"1","stroke-dasharray":"4 2"}));
-      g.append(el("rect",{x:p.mx,y:p.my,width:MM_NW,height:MM_NH,rx:8,
-        fill:"url(#pipe-hatch)"}));
+      g.append(el("rect",{x:p.mx,y:p.my,width:MM_NW,height:MM_NH,rx:5,
+        fill:"url(#pipe-hatch)",stroke:isSel?"var(--site-accent)":"#4b5563",
+        "stroke-width":isSel?"2":"1","stroke-dasharray":isSel?"none":"4 2"}));
       /* Large red X */
       var cx=p.mx+MM_NW/2,cy=p.my+MM_NH/2;
       g.append(el("line",{x1:cx-12,y1:cy-9,x2:cx+12,y2:cy+9,
@@ -497,9 +480,9 @@ function renderMinimap(opts){
       dt.setAttribute("opacity","0.15");g.append(dt);
     } else {
       /* ── Active pass ── */
-      var strokeCol=isOut?"#d97706":isAsync?"#7c3aed":isAlive?"#16a34a":"#4b5563";
-      g.append(el("rect",{x:p.mx,y:p.my,width:MM_NW,height:MM_NH,rx:8,
-        fill:fill,opacity:isAlive?"1":"0.3",stroke:isSel?"#fff":strokeCol,"stroke-width":isSel?"2":"1"}));
+      g.append(el("rect",{x:p.mx,y:p.my,width:MM_NW,height:MM_NH,rx:5,
+        fill:"color-mix(in oklab, var(--site-surface), "+fill+" 34%)",
+        stroke:isSel?"var(--site-accent)":"none","stroke-width":"2"}));
       g.append(svgText(p.mx+MM_NW/2,p.my+MM_NH/2,label,"#fff","12","600"));
 
       /* Topo order badge (numbered circle) */
@@ -571,7 +554,6 @@ var F_NW=100,F_NH=34,F_CG=160,F_PAD=25;
 var focusRefs=null;
 function getFocusRefs(){
   if(!focusRefs) focusRefs={
-    wrap:document.getElementById("pipe-focus-wrap"),
     svg:document.getElementById("pipe-focus-svg"),
     title:document.getElementById("pipe-focus-title"),
     badge:document.getElementById("pipe-focus-badge"),
@@ -583,17 +565,16 @@ function getFocusRefs(){
 
 function renderFocus(opts){
   var fr=getFocusRefs();
-  var wrap=fr.wrap,svg=fr.svg,titleEl=fr.title,badgeEl=fr.badge,infoEl=fr.info,resEl=fr.res;
+  var svg=fr.svg,titleEl=fr.title,badgeEl=fr.badge,infoEl=fr.info,resEl=fr.res;
   var dark=isDark();
 
   if(selectedPass===null){
-    wrap.classList.remove("pipe-focus-active");
     titleEl.textContent="Click a pass in the minimap above";
     badgeEl.textContent="";badgeEl.style.cssText="";
     svg.setAttribute("viewBox","0 0 600 56");
     svg.style.minHeight="56px";
     svg.innerHTML="";
-    svg.append(el("rect",{x:0,y:0,width:600,height:56,fill:C.focusBg(),rx:6}));
+    svg.append(el("rect",{x:0,y:0,width:600,height:56,fill:C.graphBg,rx:6}));
     var hint=svgText(300,28,"\u2190 Select a pass to see its neighborhood",C.textMuted(),"13","500");
     hint.setAttribute("font-family","system-ui,sans-serif");
     svg.append(hint);
@@ -601,7 +582,6 @@ function renderFocus(opts){
     return;
   }
 
-  wrap.classList.add("pipe-focus-active");
   var p=passById[selectedPass];
   var isAlive=cachedAlive.has(p.id);
   var isOut=p.id===outputId;
@@ -612,7 +592,7 @@ function renderFocus(opts){
   var badgeText=(!isAlive?"CULLED":isAsync?"ASYNC COMPUTE":p.type==="compute"?"COMPUTE":"RASTER");
   if(isOut)badgeText+=" \u00B7 OUTPUT";
   badgeEl.textContent=badgeText;
-  badgeEl.style.cssText="background:"+typeCol+";color:#fff";
+  badgeEl.style.setProperty("--pass-color",isAlive?typeCol:"var(--site-muted)");
 
   var inEdges=edges.filter(function(e){return e.to===p.id});
   var outEdges=edges.filter(function(e){return e.from===p.id});
@@ -629,7 +609,7 @@ function renderFocus(opts){
   svg.style.minHeight=H+"px";
   svg.innerHTML="";
 
-  svg.append(el("rect",{x:0,y:0,width:W,height:H,fill:C.focusBg(),rx:8}));
+  svg.append(el("rect",{x:0,y:0,width:W,height:H,fill:C.graphBg,rx:6}));
 
   var centerX=F_PAD+F_CG,centerY=F_PAD+contentH/2-F_NH/2;
 
@@ -693,16 +673,9 @@ function renderFocus(opts){
     var na=cachedAlive.has(nodePass.id),no=nodePass.id===outputId,nas=opts.async&&nodePass.canAsync;
     var fill=no?C.output:nas?C.async:na?C.alive:C.dead;
     var g=el("g",{style:"cursor:pointer"});
-    /* shadow */
-    if(na)svg.append(el("rect",{x:x+2,y:y+2,width:F_NW,height:F_NH,rx:8,fill:"rgba(0,0,0,.1)"}));
-    /* selection ring for center */
-    if(isCenter){
-      svg.append(el("rect",{x:x-4,y:y-4,width:F_NW+8,height:F_NH+8,rx:11,
-        fill:"none",stroke:"var(--ds-code)","stroke-width":"1.5","stroke-dasharray":"5 3",opacity:"0.45"}));
-    }
-    var strokeCol=no?"#d97706":nas?"#7c3aed":na?"#16a34a":"#4b5563";
-    g.append(el("rect",{x:x,y:y,width:F_NW,height:F_NH,rx:8,
-      fill:fill,opacity:na?"1":"0.35",stroke:isCenter?"#fff":strokeCol,"stroke-width":isCenter?"2":"1.5"}));
+    g.append(el("rect",{x:x,y:y,width:F_NW,height:F_NH,rx:5,
+      fill:"color-mix(in oklab, var(--site-surface), "+fill+" 34%)",
+      stroke:isCenter?"var(--site-accent)":"none","stroke-width":"2"}));
     var nameStr=na?nodePass.name:nodePass.name+" \u2717";
     g.append(svgText(x+F_NW/2,y+F_NH/2,nameStr,"#fff","12","600"));
     /* type chip */
@@ -763,11 +736,11 @@ function renderStats(opts){
   var implicitEdges=0;edges.forEach(function(e){if(cachedAlive.has(e.from)&&cachedAlive.has(e.to))implicitEdges++});
   var asyncPasses=0;if(opts.async)passes.forEach(function(p){if(p.canAsync&&cachedAlive.has(p.id))asyncPasses++});
 
-  var s="<div class='pipe-stat' style='border-color:"+C.alive+";color:"+C.alive+"'><span class='pipe-stat-val'>"+alivePasses+"</span><span class='pipe-stat-lbl'>Active</span></div>";
-  if(opts.topo)s+="<div class='pipe-stat' style='border-color:"+C.edge+";color:"+C.edge+"'><span class='pipe-stat-val'>"+alivePasses+"</span><span class='pipe-stat-lbl'>Steps</span></div>";
-  if(opts.cull)s+="<div class='pipe-stat' style='border-color:"+C.dead+";color:"+C.dead+"'><span class='pipe-stat-val'>"+culledPasses+"</span><span class='pipe-stat-lbl'>Culled</span></div>";
-  s+="<div class='pipe-stat' style='border-color:"+C.edge+";color:"+C.edge+"'><span class='pipe-stat-val'>"+implicitEdges+"</span><span class='pipe-stat-lbl'>Deps</span></div>";
-  if(opts.barriers)s+="<div class='pipe-stat' style='border-color:"+C.barrier+";color:"+C.barrier+"'><span class='pipe-stat-val'>"+cachedBarriers.length+"</span><span class='pipe-stat-lbl'>Barriers</span></div>";
+  var s="<div class='pipe-stat'><span class='pipe-stat-val'>"+alivePasses+"</span><span class='pipe-stat-lbl'>Active</span></div>";
+  if(opts.topo)s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+alivePasses+"</span><span class='pipe-stat-lbl'>Steps</span></div>";
+  if(opts.cull)s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+culledPasses+"</span><span class='pipe-stat-lbl'>Culled</span></div>";
+  s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+implicitEdges+"</span><span class='pipe-stat-lbl'>Deps</span></div>";
+  if(opts.barriers)s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+cachedBarriers.length+"</span><span class='pipe-stat-lbl'>Barriers</span></div>";
   if(opts.async){
     var fenceCount=0;
     edges.forEach(function(e){
@@ -776,10 +749,10 @@ function renderStats(opts){
         if((sp.canAsync&&!dp.canAsync)||(!sp.canAsync&&dp.canAsync))fenceCount++;
       }
     });
-    s+="<div class='pipe-stat' style='border-color:"+C.async+";color:"+C.async+"'><span class='pipe-stat-val'>"+asyncPasses+"</span><span class='pipe-stat-lbl'>Async</span></div>";
-    s+="<div class='pipe-stat' style='border-color:var(--ds-warn);color:var(--ds-warn)'><span class='pipe-stat-val'>"+fenceCount+"</span><span class='pipe-stat-lbl'>Fences</span></div>";
+    s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+asyncPasses+"</span><span class='pipe-stat-lbl'>Async</span></div>";
+    s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+fenceCount+"</span><span class='pipe-stat-lbl'>Fences</span></div>";
   }
-  if(opts.alias&&cachedAlias)s+="<div class='pipe-stat' style='border-color:var(--ds-teal);color:var(--ds-teal)'><span class='pipe-stat-val'>"+cachedAlias.saved+"%</span><span class='pipe-stat-lbl'>VRAM Saved</span></div>";
+  if(opts.alias&&cachedAlias)s+="<div class='pipe-stat'><span class='pipe-stat-val'>"+cachedAlias.saved+"%</span><span class='pipe-stat-lbl'>VRAM Saved</span></div>";
   statsDiv.innerHTML=s;
 
   var lines=[];

@@ -57,13 +57,13 @@ Behind every smooth frame is a complex scheduling problem: which passes can run 
       Same renderer, now with SSAO, SSR, bloom, TAA, shadow cascades. Three things going wrong simultaneously:
     </div>
     <div style="margin-top:.5em;display:grid;gap:.4em;">
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-warn-rgb),.10);background:rgba(var(--ds-warn-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>Invisible dependencies:</strong> someone adds SSAO but doesn't realize GBuffer needs an updated barrier. Visual artifacts on fresh build.
       </div>
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-warn-rgb),.10);background:rgba(var(--ds-warn-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>Wasted memory:</strong> SSAO and bloom textures never overlap, but aliasing them means auditing every pass that might touch them. Nobody does it.
       </div>
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-warn-rgb),.10);background:rgba(var(--ds-warn-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>Silent reordering:</strong> two branches touch the render loop. Git merges cleanly, but the shadow pass ends up after lighting. Subtly wrong output ships unnoticed.
       </div>
     </div>
@@ -76,13 +76,13 @@ Behind every smooth frame is a complex scheduling problem: which passes can run 
     <div style="font-weight:800;font-size:1.05em;color:var(--ds-danger);margin-bottom:.3em;">Month 18: 25 passes, nobody touches it</div>
     <div style="font-size:.92em;line-height:1.6;margin-bottom:.5em;">The renderer works, but:</div>
     <div style="display:grid;gap:.4em;">
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-danger-rgb),.10);background:rgba(var(--ds-danger-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>900 MB VRAM.</strong> Profiling shows 400 MB is aliasable, but the lifetime analysis would take a week and break the next time anyone adds a pass.
       </div>
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-danger-rgb),.10);background:rgba(var(--ds-danger-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>47 barrier calls.</strong> Three are redundant, two are missing, one is in the wrong queue. Nobody knows which.
       </div>
-      <div style="padding:.5em .8em;border-radius:8px;border:1px solid rgba(var(--ds-danger-rgb),.10);background:rgba(var(--ds-danger-rgb),.02);font-size:.88em;line-height:1.5;">
+      <div class="article-panel" style="padding:.5em .8em;font-size:.88em;line-height:1.5;">
         <strong>2 days to add a new pass.</strong> 30 minutes for the shader, the rest to figure out where to slot it and what barriers it needs.
       </div>
     </div>
@@ -103,14 +103,22 @@ A frame graph models an entire frame as a **directed acyclic graph (DAG)**. Each
 <div style="margin:1.6em 0 .5em;text-align:center;">
 <svg viewBox="0 0 1050 210" width="100%" style="max-width:1050px;display:block;margin:0 auto;font-family:inherit;" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- grB: --ds-info-light (#60a5fa) → --ds-info-dark (#2563eb) -->
-    <linearGradient id="grB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
-    <!-- grO: --ds-warn-light (#fbbf24) → --ds-warn-dark (#d97706) -->
-    <linearGradient id="grO" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
-    <!-- grG: --ds-success-light (#4ade80) → --ds-success-dark (#16a34a) -->
-    <linearGradient id="grG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient>
-    <!-- grR: red-400 (#f87171) → --ds-danger-dark (#dc2626) -->
-    <linearGradient id="grR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+    <linearGradient id="grB" x2="0" y2="1">
+      <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-info) 34%)"/>
+      <stop offset="1" stop-color="color-mix(in oklab, var(--site-surface), var(--ds-info) 18%)"/>
+    </linearGradient>
+    <linearGradient id="grO" x2="0" y2="1">
+      <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-warn) 34%)"/>
+      <stop offset="1" stop-color="color-mix(in oklab, var(--site-surface), var(--ds-warn) 18%)"/>
+    </linearGradient>
+    <linearGradient id="grG" x2="0" y2="1">
+      <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-success) 34%)"/>
+      <stop offset="1" stop-color="color-mix(in oklab, var(--site-surface), var(--ds-success) 18%)"/>
+    </linearGradient>
+    <linearGradient id="grR" x2="0" y2="1">
+      <stop stop-color="color-mix(in oklab, var(--site-surface), var(--ds-danger) 34%)"/>
+      <stop offset="1" stop-color="color-mix(in oklab, var(--site-surface), var(--ds-danger) 18%)"/>
+    </linearGradient>
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
   </defs>
   <!-- base edges -->
@@ -136,34 +144,34 @@ A frame graph models an entire frame as a **directed acyclic graph (DAG)**. Each
   <path class="flow flow-lg flow-d7" d="M650,106 L720,106"/>
   <path class="flow flow-lg flow-d8" d="M830,106 L910,106"/>
   <!-- nodes -->
-  <rect x="10" y="86" width="105" height="44" rx="22" fill="url(#grB)"/>
+  <rect x="10" y="86" width="105" height="44" rx="6" fill="url(#grB)"/>
   <text x="62" y="113" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Z-Prepass</text>
-  <rect x="195" y="20" width="125" height="44" rx="22" fill="url(#grB)"/>
+  <rect x="195" y="20" width="125" height="44" rx="6" fill="url(#grB)"/>
   <text x="257" y="47" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Shadows</text>
-  <rect x="200" y="138" width="100" height="44" rx="22" fill="url(#grB)"/>
+  <rect x="200" y="138" width="100" height="44" rx="6" fill="url(#grB)"/>
   <text x="250" y="165" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">GBuffer</text>
-  <rect x="380" y="138" width="82" height="44" rx="22" fill="url(#grO)"/>
+  <rect x="380" y="138" width="82" height="44" rx="6" fill="url(#grO)"/>
   <text x="421" y="165" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">SSAO</text>
-  <rect x="548" y="82" width="102" height="50" rx="25" fill="url(#grO)"/>
+  <rect x="548" y="82" width="102" height="50" rx="6" fill="url(#grO)"/>
   <text x="599" y="112" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">Lighting</text>
-  <rect x="720" y="84" width="110" height="44" rx="22" fill="url(#grG)"/>
+  <rect x="720" y="84" width="110" height="44" rx="6" fill="url(#grG)"/>
   <text x="775" y="111" text-anchor="middle" fill="#fff" font-weight="700" font-size="12" letter-spacing=".5">PostProcess</text>
-  <rect x="910" y="86" width="70" height="40" rx="20" fill="url(#grR)"/>
+  <rect x="910" y="86" width="70" height="40" rx="6" fill="url(#grR)"/>
   <text x="945" y="111" text-anchor="middle" fill="#fff" font-weight="600" font-size="11" letter-spacing=".3">Present</text>
   <!-- edge labels -->
-  <text x="155" y="68" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="155" y="145" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="265" y="90" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="350" y="12" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
-  <text x="340" y="152" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">normals</text>
-  <text x="420" y="34" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">shadow map</text>
-  <text x="505" y="130" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">AO</text>
-  <text x="420" y="205" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">GBuffer MRTs</text>
-  <text x="685" y="98" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">HDR</text>
-  <text x="870" y="98" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9.5" font-style="italic" letter-spacing=".3">LDR</text>
+  <text x="155" y="68" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
+  <text x="155" y="145" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
+  <text x="265" y="90" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
+  <text x="350" y="12" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">depth</text>
+  <text x="340" y="152" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">normals</text>
+  <text x="420" y="34" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">shadow map</text>
+  <text x="505" y="130" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">AO</text>
+  <text x="420" y="205" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">GBuffer MRTs</text>
+  <text x="685" y="98" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">HDR</text>
+  <text x="870" y="98" text-anchor="middle" fill="var(--site-muted)" font-size="9.5" font-style="italic" letter-spacing=".3">LDR</text>
 </svg>
 <div style="margin-top:.4em;">
-  <span style="display:inline-block;font-size:.72em;opacity:.4;letter-spacing:.03em;padding:.25em .7em;">nodes = render passes &nbsp;·&nbsp; edges = resource dependencies &nbsp;·&nbsp; forks = GPU parallelism</span>
+  <span class="ds-muted" style="display:inline-block;font-size:.72em;letter-spacing:.03em;padding:.25em .7em">nodes = render passes &nbsp;·&nbsp; edges = resource dependencies &nbsp;·&nbsp; forks = GPU parallelism</span>
 </div>
 </div>
 
@@ -177,25 +185,25 @@ Every frame follows a three-phase lifecycle:
 
 <!-- 3-step lifecycle, vertical cards with descriptions, clickable -->
 <div style="margin:1.5em 0 2em;display:grid;grid-template-columns:1fr;gap:.6em;max-width:620px;">
-  <a href="#the-declare-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;border-radius:12px;background:rgba(var(--ds-info-rgb),.05);border-left:4px solid var(--ds-info-light);text-decoration:none;color:inherit;transition:background .22s ease;">
+  <a class="article-panel article-phase-link" href="#the-declare-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
     <span style="font-size:1.6em;font-weight:800;color:var(--ds-info-light);text-align:center;">①</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-info-light);letter-spacing:.03em;">DECLARE</div>
-      <div style="font-size:.88em;opacity:.7;margin-top:.15em;">Build the graph: passes, resources, edges. No GPU work yet.</div>
+      <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Build the graph: passes, resources, edges. No GPU work yet.</div>
     </div>
   </a>
-  <a href="#the-compile-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;border-radius:12px;background:rgba(var(--ds-code-rgb),.05);border-left:4px solid var(--ds-code-light);text-decoration:none;color:inherit;transition:background .22s ease;">
+  <a class="article-panel article-phase-link" href="#the-compile-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
     <span style="font-size:1.6em;font-weight:800;color:var(--ds-code-light);text-align:center;">②</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-code-light);letter-spacing:.03em;">COMPILE</div>
-      <div style="font-size:.88em;opacity:.7;margin-top:.15em;">Analyze the graph: sort, cull, alias memory, compute barriers.</div>
+      <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Analyze the graph: sort, cull, alias memory, compute barriers.</div>
     </div>
   </a>
-  <a href="#the-execute-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;border-radius:12px;background:rgba(var(--ds-success-rgb),.05);border-left:4px solid var(--ds-success);text-decoration:none;color:inherit;transition:background .22s ease;">
+  <a class="article-panel article-phase-link" href="#the-execute-step" style="display:grid;grid-template-columns:3.2em 1fr;gap:.8em;align-items:center;padding:1em 1.2em;">
     <span style="font-size:1.6em;font-weight:800;color:var(--ds-success);text-align:center;">③</span>
     <div>
       <div style="font-weight:700;font-size:1.05em;color:var(--ds-success);letter-spacing:.03em;">EXECUTE</div>
-      <div style="font-size:.88em;opacity:.7;margin-top:.15em;">Walk the plan and record GPU commands. No decisions left.</div>
+      <div class="ds-muted" style="font-size:.88em;margin-top:.15em">Walk the plan and record GPU commands. No decisions left.</div>
     </div>
   </a>
 </div>
@@ -210,18 +218,18 @@ The declare step is pure CPU work: you're building a **description** of what thi
 
 A pass is a logical unit of GPU work. It might contain a single compute dispatch or hundreds of draw calls. To add one you give the graph two things:
 
-<div style="margin:1em 0 1.2em;border-radius:12px;border:1px solid rgba(var(--ds-info-rgb),.12);background:rgba(var(--ds-info-rgb),.02);overflow:hidden;">
+<div class="article-panel" style="margin:1em 0 1.2em;overflow:hidden;">
 
   <div style="display:grid;grid-template-columns:2.2em 1fr;gap:0 .8em;padding:.75em 1em;">
-    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);opacity:.35;text-align:center;padding-top:.2em;">①</div>
+    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">①</div>
     <div><span style="font-weight:700;color:var(--ds-info);font-size:.88em;letter-spacing:.02em;">SETUP CALLBACK</span></div>
-    <div style="font-size:.84em;line-height:1.55;opacity:.6;">Runs <strong>now</strong>, on the CPU. Declares which resources the pass will touch and how (read, write, render target, UAV, etc.). This is where graph edges come from.</div>
+    <div class="ds-muted" style="font-size:.84em;line-height:1.55">Runs <strong>now</strong>, on the CPU. Declares which resources the pass will touch and how (read, write, render target, UAV, etc.). This is where graph edges come from.</div>
   </div>
 
-  <div style="border-top:1px solid rgba(var(--ds-info-rgb),.08);display:grid;grid-template-columns:2.2em 1fr;gap:0 .8em;padding:.75em 1em;">
-    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);opacity:.35;text-align:center;padding-top:.2em;">②</div>
+  <div style="border-top:1px solid var(--site-rule);display:grid;grid-template-columns:2.2em 1fr;gap:0 .8em;padding:.75em 1em;">
+    <div style="grid-row:1/3;font-size:1em;color:var(--ds-info);text-align:center;padding-top:.2em">②</div>
     <div><span style="font-weight:700;color:var(--ds-info);font-size:.88em;letter-spacing:.02em;">EXECUTE CALLBACK</span></div>
-    <div style="font-size:.84em;line-height:1.55;opacity:.6;">Stored for <strong>later</strong>. Records actual GPU commands (draw calls, dispatches, copies) into a command list. Only invoked during the execute phase, potentially on a worker thread.</div>
+    <div class="ds-muted" style="font-size:.84em;line-height:1.55">Stored for <strong>later</strong>. Records actual GPU commands (draw calls, dispatches, copies) into a command list. Only invoked during the execute phase, potentially on a worker thread.</div>
   </div>
 
 </div>
@@ -232,12 +240,12 @@ The setup callback is where everything that matters for the compiler happens: re
 
 When a pass creates a resource, the graph stores only a **descriptor**: dimensions, format, usage flags. No GPU memory is allocated. The resource is *virtual*: an opaque handle the compiler tracks, backed by nothing until the compile step decides where it lives in physical memory.
 
-<div style="margin:.6em 0 1em;padding:.65em 1em;border-radius:8px;border:1px dashed rgba(var(--ds-indigo-rgb),.14);background:rgba(var(--ds-indigo-rgb),.02);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5em;">
+<div class="article-panel" style="margin:.6em 0 1em;padding:.65em 1em;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5em;">
   <div>
     <span style="font-weight:700;font-size:.88em;">Handle #3</span>
-    <span style="font-size:.78em;opacity:.45;margin-left:.5em;">1920×1080 · RGBA8 · render target</span>
+    <span class="ds-muted" style="font-size:.78em;margin-left:.5em">1920×1080 · RGBA8 · render target</span>
   </div>
-  <span style="font-size:.75em;color:var(--ds-warn);opacity:.7;font-weight:600;">description only (no GPU memory yet)</span>
+  <span style="font-size:.75em;color:var(--ds-warn);font-weight:600">description only (no GPU memory yet)</span>
 </div>
 
 This is deliberate: the compiler needs to see **every** resource across the entire frame before it can decide which ones can share physical memory.
@@ -271,7 +279,7 @@ Virtual resources fall into two categories:
 
 Each read or write you declare in a setup callback forms a connection in the dependency graph:
 
-<div style="margin:1em 0;padding:.85em 1.1em;border-radius:12px;border:1.5px solid rgba(var(--ds-info-rgb),.18);background:linear-gradient(135deg,rgba(var(--ds-info-rgb),.04),transparent);font-size:.88em;line-height:1.65;">
+<div class="article-panel" style="margin:1em 0;padding:.85em 1.1em;font-size:.88em;line-height:1.65;">
   <div style="display:grid;grid-template-columns:auto 1fr;gap:.3em .9em;align-items:start;">
     <span style="font-weight:700;color:var(--ds-info);">Read</span><span>Connects this pass to the last writer of a resource, specifying how the resource will be accessed.</span>
     <span style="font-weight:700;color:var(--ds-success);">Write</span><span>Advances the resource to a new version, making future reads depend on this pass instead of earlier writers, and defines the intended access.</span>
@@ -282,42 +290,42 @@ Each read or write you declare in a setup callback forms a connection in the dep
 The mechanism behind these edges is **versioning**: every time a pass writes a resource, the version number increments. Readers attach to whatever version existed when they were declared. Multiple passes can read the same version without conflict, but only a write creates a new version and a new dependency. Here's how that plays out across a real frame:
 
 <div style="margin:1.2em 0;font-size:.85em;">
-  <div style="border-radius:12px;overflow:hidden;border:1.5px solid rgba(var(--ds-indigo-rgb),.15);">
-    <div style="padding:.5em .8em;background:rgba(var(--ds-indigo-rgb),.06);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);font-weight:700;font-size:.9em;text-align:center;">Resource versioning: HDR target through the frame</div>
+  <div class="article-panel" style="overflow:hidden;">
+    <div style="padding:.5em .8em;background:rgba(var(--ds-indigo-rgb),.06);border-bottom:1px solid var(--site-rule);font-weight:700;font-size:.9em;text-align:center;">Resource versioning: HDR target through the frame</div>
     <div style="display:grid;grid-template-columns:auto auto 1fr;gap:0;">
-      <div style="padding:.45em .6em;background:rgba(var(--ds-info-rgb),.06);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:700;text-align:center;color:var(--ds-info-light);font-size:.82em;">v1</div>
-      <div style="padding:.45em .6em;background:rgba(var(--ds-info-rgb),.12);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:700;text-align:center;color:var(--ds-info-light);font-size:.75em;">WRITE</div>
-      <div style="padding:.45em .8em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.86em;">
+      <div style="padding:.45em .6em;background:rgba(var(--ds-info-rgb),.06);border-bottom:1px solid var(--site-rule);font-weight:700;text-align:center;color:var(--ds-info-light);font-size:.82em;">v1</div>
+      <div style="padding:.45em .6em;background:rgba(var(--ds-info-rgb),.12);border-bottom:1px solid var(--site-rule);font-weight:700;text-align:center;color:var(--ds-info-light);font-size:.75em;">WRITE</div>
+      <div style="padding:.45em .8em;border-bottom:1px solid var(--site-rule);font-size:.86em;">
         <span style="font-weight:700;">Lighting</span>: renders lit color into HDR target
       </div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.7em;opacity:.4;text-align:center;">v1</div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
-      <div style="padding:.35em .8em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);font-size:.84em;opacity:.85;">
-        <span style="font-weight:600;">Bloom</span>: samples bright pixels <span style="opacity:.4;font-size:.88em;">(still v1)</span>
+      <div class="ds-muted" style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid var(--site-rule);font-size:.7em;text-align:center">v1</div>
+      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
+      <div class="ds-muted" style="padding:.35em .8em;border-bottom:1px solid var(--site-rule);font-size:.84em">
+        <span style="font-weight:600;">Bloom</span>: samples bright pixels <span class="ds-muted" style="font-size:.88em">(still v1)</span>
       </div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.7em;opacity:.4;text-align:center;">v1</div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
-      <div style="padding:.35em .8em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.06);font-size:.84em;opacity:.85;">
-        <span style="font-weight:600;">Reflections</span>: samples for SSR <span style="opacity:.4;font-size:.88em;">(still v1)</span>
+      <div class="ds-muted" style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid var(--site-rule);font-size:.7em;text-align:center">v1</div>
+      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
+      <div class="ds-muted" style="padding:.35em .8em;border-bottom:1px solid var(--site-rule);font-size:.84em">
+        <span style="font-weight:600;">Reflections</span>: samples for SSR <span class="ds-muted" style="font-size:.88em">(still v1)</span>
       </div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.7em;opacity:.4;text-align:center;">v1</div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
-      <div style="padding:.35em .8em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.84em;opacity:.85;">
-        <span style="font-weight:600;">Fog</span>: reads scene color for aerial blending <span style="opacity:.4;font-size:.88em;">(still v1)</span>
+      <div class="ds-muted" style="padding:.35em .6em;background:rgba(var(--ds-info-rgb),.03);border-bottom:1px solid var(--site-rule);font-size:.7em;text-align:center">v1</div>
+      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
+      <div class="ds-muted" style="padding:.35em .8em;border-bottom:1px solid var(--site-rule);font-size:.84em">
+        <span style="font-weight:600;">Fog</span>: reads scene color for aerial blending <span class="ds-muted" style="font-size:.88em">(still v1)</span>
       </div>
-      <div style="padding:.45em .6em;background:rgba(var(--ds-success-rgb),.06);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:700;text-align:center;color:var(--ds-success);font-size:.82em;">v2</div>
-      <div style="padding:.45em .6em;background:rgba(var(--ds-success-rgb),.12);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:700;text-align:center;color:var(--ds-success);font-size:.75em;">WRITE</div>
-      <div style="padding:.45em .8em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.86em;">
-        <span style="font-weight:700;">Composite</span>: overwrites with final blended result <span style="opacity:.4;font-size:.88em;">(bumps to v2)</span>
+      <div style="padding:.45em .6em;background:rgba(var(--ds-success-rgb),.06);border-bottom:1px solid var(--site-rule);font-weight:700;text-align:center;color:var(--ds-success);font-size:.82em;">v2</div>
+      <div style="padding:.45em .6em;background:rgba(var(--ds-success-rgb),.12);border-bottom:1px solid var(--site-rule);font-weight:700;text-align:center;color:var(--ds-success);font-size:.75em;">WRITE</div>
+      <div style="padding:.45em .8em;border-bottom:1px solid var(--site-rule);font-size:.86em;">
+        <span style="font-weight:700;">Composite</span>: overwrites with final blended result <span class="ds-muted" style="font-size:.88em">(bumps to v2)</span>
       </div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-success-rgb),.03);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-size:.7em;opacity:.4;text-align:center;">v2</div>
-      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);border-right:1px solid rgba(var(--ds-indigo-rgb),.08);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
-      <div style="padding:.35em .8em;font-size:.84em;opacity:.85;">
-        <span style="font-weight:600;">Tonemap</span>: maps HDR → SDR for display <span style="opacity:.4;font-size:.88em;">(reads v2, not v1)</span>
+      <div class="ds-muted" style="padding:.35em .6em;background:rgba(var(--ds-success-rgb),.03);font-size:.7em;text-align:center">v2</div>
+      <div style="padding:.35em .6em;background:rgba(var(--ds-code-rgb),.08);font-weight:600;text-align:center;color:var(--ds-code-light);font-size:.75em;">read</div>
+      <div class="ds-muted" style="padding:.35em .8em;font-size:.84em">
+        <span style="font-weight:600;">Tonemap</span>: maps HDR → SDR for display <span class="ds-muted" style="font-size:.88em">(reads v2, not v1)</span>
       </div>
     </div>
   </div>
-  <div style="margin-top:.4em;font-size:.82em;opacity:.6;">Reads never bump the version: three passes read v1 without conflict. Only a write creates v2. Tonemap depends on Composite (the v2 writer), with <strong>no edge</strong> to Lighting or any v1 reader.</div>
+  <div class="ds-muted" style="margin-top:.4em;font-size:.82em">Reads never bump the version: three passes read v1 without conflict. Only a write creates v2. Tonemap depends on Composite (the v2 writer), with <strong>no edge</strong> to Lighting or any v1 reader.</div>
 </div>
 
 These versioned edges are the raw material the compiler works with. Every step that follows (sorting, culling, barrier insertion) operates on this edge set.
@@ -328,11 +336,11 @@ These versioned edges are the raw material the compiler works with. Every step t
 
 Once every pass has declared its resources and dependencies, the compiler takes over. It receives the raw DAG (passes, virtual resources, read/write edges) and transforms it into a concrete execution plan: a sorted pass order, aliased memory layout, and a complete barrier schedule. This entire analysis happens on the CPU, over plain integers and small arrays.
 
-<div style="margin:1.2em 0;border-radius:12px;overflow:hidden;border:1.5px solid rgba(var(--ds-code-rgb),.25);">
+<div class="article-panel" style="margin:1.2em 0;overflow:hidden;">
   <!-- INPUT -->
-  <div style="padding:.7em 1.1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid rgba(var(--ds-code-rgb),.15);display:flex;align-items:center;gap:.8em;">
+  <div style="padding:.7em 1.1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);display:flex;align-items:center;gap:.8em;">
     <span style="font-weight:800;font-size:.85em;color:var(--ds-code-light);text-transform:uppercase;letter-spacing:.04em;">📥 In</span>
-    <span style="font-size:.88em;opacity:.8;">declared passes + virtual resources + read/write edges</span>
+    <span class="ds-muted" style="font-size:.88em">declared passes + virtual resources + read/write edges</span>
   </div>
   <!-- PIPELINE -->
   <div style="padding:.8em 1.3em;background:rgba(var(--ds-code-rgb),.03);">
@@ -345,9 +353,9 @@ Once every pass has declared its resources and dependencies, the compiler takes 
     </div>
   </div>
   <!-- OUTPUT -->
-  <div style="padding:.7em 1.1em;background:rgba(var(--ds-success-rgb),.06);border-top:1px solid rgba(var(--ds-success-rgb),.15);display:flex;align-items:center;gap:.8em;">
+  <div style="padding:.7em 1.1em;background:rgba(var(--ds-success-rgb),.06);border-top:1px solid var(--site-rule);display:flex;align-items:center;gap:.8em;">
     <span style="font-weight:800;font-size:.85em;color:var(--ds-success);text-transform:uppercase;letter-spacing:.04em;">📤 Out</span>
-    <span style="font-size:.88em;opacity:.8;">ordered passes · aliased memory · barrier list · physical bindings</span>
+    <span class="ds-muted" style="font-size:.88em">ordered passes · aliased memory · barrier list · physical bindings</span>
   </div>
 </div>
 
@@ -442,7 +450,7 @@ This is deliberate. The entire point of the declare/compile split is to front-lo
         <ul><li>submit precomputed barriers</li><li>begin render pass</li><li>call <code>execute()</code> lambda: draw calls, dispatches, copies</li><li>end render pass</li></ul>
       </div>
     </div>
-    <div style="text-align:center;font-size:.82em;opacity:.6;margin-top:.3em">The only phase that touches the GPU API (resources already bound)</div>
+    <div class="ds-muted" style="text-align:center;font-size:.82em;margin-top:.3em">The only phase that touches the GPU API (resources already bound)</div>
   </div>
 </div>
 
@@ -452,8 +460,8 @@ Each execute lambda sees a fully resolved environment: barriers already computed
 
 The compiled plan doesn't just decide *what* runs. It reveals *what can run at the same time*. Because each lambda only touches its own declared resources and all barriers are precomputed, the engine knows exactly which passes are independent and can record them on separate CPU threads simultaneously.
 
-<div style="margin:1.2em 0;border-radius:12px;overflow:hidden;border:1.5px solid rgba(var(--ds-code-rgb),.2);">
-  <div style="padding:.55em 1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid rgba(var(--ds-code-rgb),.12);font-weight:700;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-code-light);">Parallel recording: conceptual flow</div>
+<div class="article-panel" style="margin:1.2em 0;overflow:hidden;">
+  <div style="padding:.55em 1em;background:rgba(var(--ds-code-rgb),.08);border-bottom:1px solid var(--site-rule);font-weight:700;font-size:.85em;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-code-light);">Parallel recording: conceptual flow</div>
   <div style="padding:.8em 1em;font-size:.88em;line-height:1.7;">
     <div style="display:grid;grid-template-columns:auto 1fr;gap:.35em .9em;align-items:start;">
       <span style="font-weight:700;color:var(--ds-code-light);">①</span><span>The compiled plan identifies <strong>groups</strong> of passes with no dependencies between them (they appear at the same depth in the sorted order).</span>
@@ -478,8 +486,8 @@ After every pass has been recorded, cleanup of the graph's own transient state i
 How often should the graph recompile? Three approaches, each a valid tradeoff:
 
 <div class="fg-grid-stagger" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.2em 0;">
-  <div style="border-radius:12px;border:1.5px solid var(--ds-success);overflow:hidden;">
-    <div style="padding:.5em .8em;background:rgba(var(--ds-success-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-success-rgb),.2);">
+  <div class="article-panel" style="overflow:hidden;">
+    <div style="padding:.5em .8em;background:rgba(var(--ds-success-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid var(--site-rule);">
       🔄 Dynamic
     </div>
     <div style="padding:.7em .8em;font-size:.88em;line-height:1.6;">
@@ -488,8 +496,8 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
       <strong>Flexibility:</strong> total. Passes can appear, disappear, or change every frame
     </div>
   </div>
-  <div style="border-radius:12px;border:1.5px solid var(--ds-info);overflow:hidden;">
-    <div style="padding:.5em .8em;background:rgba(var(--ds-info-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-info-rgb),.2);">
+  <div class="article-panel" style="overflow:hidden;">
+    <div style="padding:.5em .8em;background:rgba(var(--ds-info-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid var(--site-rule);">
        Hybrid
     </div>
     <div style="padding:.7em .8em;font-size:.88em;line-height:1.6;">
@@ -498,15 +506,15 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
       <strong>Flexibility:</strong> total, but requires dirty-tracking to know when to invalidate the cache
     </div>
   </div>
-  <div style="border-radius:12px;border:1.5px solid var(--ds-slate);overflow:hidden;">
-    <div style="padding:.5em .8em;background:rgba(var(--ds-slate-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid rgba(var(--ds-slate-rgb),.2);">
+  <div class="article-panel" style="overflow:hidden;">
+    <div style="padding:.5em .8em;background:rgba(var(--ds-slate-rgb),.1);font-weight:800;font-size:.95em;border-bottom:1px solid var(--site-rule);">
       🔒 Static
     </div>
     <div style="padding:.7em .8em;font-size:.88em;line-height:1.6;">
       Compile once at init, replay forever.<br>
       <strong>Cost:</strong> zero<br>
       <strong>Flexibility:</strong> none. The pipeline is locked at startup<br>
-      <span style="opacity:.6;font-size:.9em;">Rare in practice</span>
+      <span class="ds-muted" style="font-size:.9em">Rare in practice</span>
     </div>
   </div>
 </div>
@@ -523,68 +531,68 @@ How often should the graph recompile? Three approaches, each a valid tradeoff:
 
 ## The Payoff
 
-<div class="fg-compare ds-grid-2col" style="gap:0;border-radius:12px;overflow:hidden;border:2px solid rgba(var(--ds-indigo-rgb),.25);box-shadow:0 2px 8px rgba(0,0,0,.08);">
-  <div class="ds-card-header ds-card-header--danger" style="border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);">❌ Without Graph</div>
+<div class="fg-compare ds-grid-2col article-panel" style="gap:0;overflow:hidden;">
+  <div class="ds-card-header ds-card-header--danger">❌ Without Graph</div>
   <div class="ds-card-header ds-card-header--success">✅ With Graph</div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Memory aliasing</strong><br><span style="opacity:.65">Opt-in, fragile, rarely done</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Memory aliasing</strong><br><span class="ds-muted">Opt-in, fragile, rarely done</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
-    <strong>Memory aliasing</strong><br>Automatic: compiler sees all lifetimes. <strong style="color:var(--ds-success);">~50% transient VRAM savings</strong> <span style="font-size:.85em;opacity:.7">(Frostbite, BF1 — <a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">GDC 2017</a>)</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Memory aliasing</strong><br>Automatic: compiler sees all lifetimes. <strong style="color:var(--ds-success);">~50% transient VRAM savings</strong> <span class="ds-muted" style="font-size:.85em">(Frostbite, BF1 — <a href="https://www.gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in">GDC 2017</a>)</span>
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Lifetimes</strong><br><span style="opacity:.65">Manual create/destroy, leaked or over-retained</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Lifetimes</strong><br><span class="ds-muted">Manual create/destroy, leaked or over-retained</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
+  <div style="padding:.55em .8em;font-size:.88em;">
     <strong>Lifetimes</strong><br>Scoped to first..last use. Zero waste.
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Barriers</strong><br><span style="opacity:.65">Manual, per-pass</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Barriers</strong><br><span class="ds-muted">Manual, per-pass</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
+  <div style="padding:.55em .8em;font-size:.88em;">
     <strong>Barriers</strong><br>Precomputed at compile from declared read/write
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Pass reordering</strong><br><span style="opacity:.65">Breaks silently</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Pass reordering</strong><br><span class="ds-muted">Breaks silently</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
+  <div style="padding:.55em .8em;font-size:.88em;">
     <strong>Pass reordering</strong><br>Safe: compiler respects dependencies
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Pass culling</strong><br><span style="opacity:.65">Manual ifdef / flag checks</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Pass culling</strong><br><span class="ds-muted">Manual ifdef / flag checks</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
+  <div style="padding:.55em .8em;font-size:.88em;">
     <strong>Pass culling</strong><br>Automatic: unused outputs = dead pass
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);">
-    <strong>Context rolls</strong><br><span style="opacity:.65">Hard-coded pass order: unnecessary state switches</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Context rolls</strong><br><span class="ds-muted">Hard-coded pass order: unnecessary state switches</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);background:rgba(var(--ds-success-rgb),.02);">
-    <strong>Context rolls</strong><br>Sort heuristic groups compatible passes: <strong style="color:var(--ds-success);">fewer switches</strong> <span style="font-size:.85em;opacity:.7">(gain varies by topology)</span>
+  <div style="padding:.55em .8em;font-size:.88em;">
+    <strong>Context rolls</strong><br>Sort heuristic groups compatible passes: <strong style="color:var(--ds-success);">fewer switches</strong> <span class="ds-muted" style="font-size:.85em">(gain varies by topology)</span>
   </div>
 
   <!-- Advanced features divider -->
-  <div style="grid-column:1/-1;padding:.4em 1em;background:rgba(var(--ds-indigo-rgb),.06);border-bottom:1px solid rgba(var(--ds-indigo-rgb),.1);text-align:center;">
-    <span style="font-size:.75em;text-transform:uppercase;letter-spacing:.06em;font-weight:700;opacity:.5;">Advanced: covered in <a href="../frame-graph-advanced/" style="color:var(--ds-info);text-decoration:none;border-bottom:1px dashed rgba(var(--ds-info-rgb),.4);">Part III</a></span>
+  <div style="grid-column:1/-1;padding:.4em 1em;background:rgba(var(--ds-indigo-rgb),.06);text-align:center;">
+    <span class="ds-muted" style="font-size:.75em;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Advanced: covered in <a href="../frame-graph-advanced/" style="color:var(--ds-info);text-decoration:none;border-bottom:1px dashed rgba(var(--ds-info-rgb),.4);">Part III</a></span>
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);opacity:.55;">
-    <strong>Async compute</strong><br><span style="opacity:.65">Manual queue sync</span>
+  <div class="ds-muted" style="padding:.55em .8em;font-size:.88em">
+    <strong>Async compute</strong><br><span class="ds-muted">Manual queue sync</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;background:rgba(var(--ds-success-rgb),.02);opacity:.55;">
+  <div class="ds-muted" style="padding:.55em .8em;font-size:.88em">
     <strong>Async compute</strong><br>Compiler schedules independent passes across queues
   </div>
 
-  <div style="padding:.55em .8em;font-size:.88em;border-right:1.5px solid rgba(var(--ds-indigo-rgb),.15);background:rgba(var(--ds-danger-rgb),.02);opacity:.55;">
-    <strong>Split barriers</strong><br><span style="opacity:.65">Manual begin/end placement</span>
+  <div class="ds-muted" style="padding:.55em .8em;font-size:.88em">
+    <strong>Split barriers</strong><br><span class="ds-muted">Manual begin/end placement</span>
   </div>
-  <div style="padding:.55em .8em;font-size:.88em;background:rgba(var(--ds-success-rgb),.02);opacity:.55;">
+  <div class="ds-muted" style="padding:.55em .8em;font-size:.88em">
     <strong>Split barriers</strong><br>Compiler overlaps flushes with unrelated work
   </div>
 </div>

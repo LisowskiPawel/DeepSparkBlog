@@ -95,7 +95,7 @@ keywords: ["frame graph C++", "render graph implementation", "topological sort",
 We start from the API you *want* to write, then build toward it, starting with bare scaffolding and ending with automatic barriers and memory aliasing.
 
 <!-- UML class diagram, API overview -->
-<div style="display:flex;justify-content:center;gap:1.8em;margin:0 0 .5em;font-size:.78em;font-weight:600;opacity:.85;">
+<div class="ds-muted" style="display:flex;justify-content:center;gap:1.8em;margin:0 0 .5em;font-size:.78em;font-weight:600">
   <span style="display:inline-flex;align-items:center;gap:.35em;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:transparent;border:2.5px solid var(--ds-warn-dark);"></span> v1: Scaffold</span>
   <span style="display:inline-flex;align-items:center;gap:.35em;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:transparent;border:2.5px solid var(--ds-indigo);"></span> v2: Dependencies</span>
   <span style="display:inline-flex;align-items:center;gap:.35em;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:transparent;border:2.5px solid var(--ds-success-dark);"></span> v3: Aliasing</span>
@@ -202,17 +202,17 @@ ResourceDesc --> Format : pixel format
 CompiledPlan *-- Barrier : pre-pass transitions
 Barrier --> ResourceState : old/new state
 
-style ResourceHandle stroke:#d97706,stroke-width:2.5px
-style ResourceDesc stroke:#d97706,stroke-width:2.5px
-style Format stroke:#d97706,stroke-width:2.5px
-style RenderPass stroke:#d97706,stroke-width:2.5px
-style ResourceEntry stroke:#6366f1,stroke-width:2.5px
-style ResourceVersion stroke:#6366f1,stroke-width:2.5px
-style ResourceState stroke:#6366f1,stroke-width:2.5px
-style Barrier stroke:#6366f1,stroke-width:2.5px
-style CompiledPlan stroke:#6366f1,stroke-width:2.5px
-style Lifetime stroke:#16a34a,stroke-width:2.5px
-style PhysicalBlock stroke:#16a34a,stroke-width:2.5px
+style ResourceHandle stroke:#d97706,stroke-width:1px
+style ResourceDesc stroke:#d97706,stroke-width:1px
+style Format stroke:#d97706,stroke-width:1px
+style RenderPass stroke:#d97706,stroke-width:1px
+style ResourceEntry stroke:#6366f1,stroke-width:1px
+style ResourceVersion stroke:#6366f1,stroke-width:1px
+style ResourceState stroke:#6366f1,stroke-width:1px
+style Barrier stroke:#6366f1,stroke-width:1px
+style CompiledPlan stroke:#6366f1,stroke-width:1px
+style Lifetime stroke:#16a34a,stroke-width:1px
+style PhysicalBlock stroke:#16a34a,stroke-width:1px
 {{< /mermaid >}}
 
 ### Design choices
@@ -222,73 +222,73 @@ The three-phase model from [Part I](../frame-graph-theory/) forces eight API dec
 <div style="margin:1.2em 0;font-size:.88em;">
 <table style="width:100%;border-collapse:collapse;line-height:1.5;">
 <thead>
-<tr style="border-bottom:2px solid rgba(var(--ds-indigo-rgb),.15);text-align:left;">
+<tr style="text-align:left;">
   <th style="padding:.5em .6em;width:2.5em;">#</th>
   <th style="padding:.5em .6em;">Question</th>
   <th style="padding:.5em .6em;">Our pick</th>
   <th style="padding:.5em .6em;">Why</th>
-  <th style="padding:.5em .6em;opacity:.6;">Alternative</th>
+  <th class="ds-muted" style="padding:.5em .6em">Alternative</th>
 </tr>
 </thead>
 <tbody>
-<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-info-light);border-bottom:1px solid rgba(var(--ds-info-rgb),.12);">DECLARE: how passes and resources enter the graph</td></tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
+<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-info-light);">DECLARE: how passes and resources enter the graph</td></tr>
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">①</td>
   <td style="padding:.5em .6em;">How does setup talk to execute?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Lambda captures</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Zero boilerplate: handles live in scope, both lambdas capture them directly.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Type-erased pass data: <code>AddPass&lt;PassData&gt;(setup, exec)</code>. Decouples setup/execute across TUs.</td>
+  <td class="ds-muted" style="padding:.5em .6em">Zero boilerplate: handles live in scope, both lambdas capture them directly.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Type-erased pass data: <code>AddPass&lt;PassData&gt;(setup, exec)</code>. Decouples setup/execute across TUs.</td>
 </tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);background:rgba(var(--ds-indigo-rgb),.02);">
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">②</td>
   <td style="padding:.5em .6em;">Where do DAG edges come from?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Explicit <code>fg.Read/Write(pass, h)</code></strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Every edge is an explicit call, easy to grep and debug.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Scoped builder: <code>builder.Read/Write(h)</code> auto-binds to the current pass. Prevents mis-wiring at scale.</td>
+  <td class="ds-muted" style="padding:.5em .6em">Every edge is an explicit call, easy to grep and debug.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Scoped builder: <code>builder.Read/Write(h)</code> auto-binds to the current pass. Prevents mis-wiring at scale.</td>
 </tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">③</td>
   <td style="padding:.5em .6em;">What is a resource handle?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Plain <code>uint32_t</code> index</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">One integer, trivially copyable. No templates, no overhead.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Typed wrappers: <code>FRDGTextureRef</code> / <code>FRDGBufferRef</code>. Compile-time resource typing (UE5).</td>
+  <td class="ds-muted" style="padding:.5em .6em">One integer, trivially copyable. No templates, no overhead.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Typed wrappers: <code>FRDGTextureRef</code> / <code>FRDGBufferRef</code>. Compile-time resource typing (UE5).</td>
 </tr>
-<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-code-light);border-bottom:1px solid rgba(var(--ds-code-rgb),.12);">COMPILE: what the graph analyser decides</td></tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
+<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-code-light);">COMPILE: what the graph analyser decides</td></tr>
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">④</td>
   <td style="padding:.5em .6em;">Is compile explicit?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Yes: <code>Compile()→Execute(plan)</code></strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Returned plan struct lets you log, validate, and visualise the DAG. Invaluable while learning.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Implicit: <code>Execute()</code> compiles internally. Simpler call site, less ceremony.</td>
+  <td class="ds-muted" style="padding:.5em .6em">Returned plan struct lets you log, validate, and visualise the DAG. Invaluable while learning.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Implicit: <code>Execute()</code> compiles internally. Simpler call site, less ceremony.</td>
 </tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);background:rgba(var(--ds-indigo-rgb),.02);">
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">⑤</td>
   <td style="padding:.5em .6em;">How does culling find the root?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Last sorted pass</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Zero config, Present is naturally last in topo order. Breaks with multiple output roots; add a <code>NeverCull</code> flag when you need them.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Write-to-imported heuristic + <code>NeverCull</code> flags. Supports multiple output roots.</td>
+  <td class="ds-muted" style="padding:.5em .6em">Zero config, Present is naturally last in topo order. Breaks with multiple output roots; add a <code>NeverCull</code> flag when you need them.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Write-to-imported heuristic + <code>NeverCull</code> flags. Supports multiple output roots.</td>
 </tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">⑥</td>
   <td style="padding:.5em .6em;">Queue model?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Single graphics queue</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Keeps barrier logic to plain resource state transitions. No cross-queue barriers. Multi-queue is a compiler feature layered on top; clean upgrade path.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Multi-queue + async compute. 10–30% GPU uplift but needs fences & cross-queue barriers. <a href="../frame-graph-advanced/" style="opacity:.7;">Part III</a>.</td>
+  <td class="ds-muted" style="padding:.5em .6em">Keeps barrier logic to plain resource state transitions. No cross-queue barriers. Multi-queue is a compiler feature layered on top; clean upgrade path.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Multi-queue + async compute. 10–30% GPU uplift but needs fences & cross-queue barriers. <a href="../frame-graph-advanced/">Part III</a>.</td>
 </tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);background:rgba(var(--ds-indigo-rgb),.02);">
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">⑦</td>
   <td style="padding:.5em .6em;">Rebuild frequency?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Full rebuild every frame</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">You need a significantly more complex frame before this becomes visibly heavy. For an MVP, full rebuild is fine.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Cached topology: re-compile only on structural change. Near-zero steady-state cost but complex invalidation logic.</td>
+  <td class="ds-muted" style="padding:.5em .6em">You need a significantly more complex frame before this becomes visibly heavy. For an MVP, full rebuild is fine.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Cached topology: re-compile only on structural change. Near-zero steady-state cost but complex invalidation logic.</td>
 </tr>
-<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-success);border-bottom:1px solid rgba(var(--ds-success-rgb),.12);">EXECUTE: how the compiled plan becomes GPU commands</td></tr>
-<tr style="border-bottom:1px solid rgba(var(--ds-indigo-rgb),.08);">
+<tr><td colspan="5" style="padding:.6em .6em .3em;font-weight:800;font-size:.85em;letter-spacing:.04em;color:var(--ds-success);">EXECUTE: how the compiled plan becomes GPU commands</td></tr>
+<tr>
   <td style="padding:.5em .6em;font-weight:700;">⑧</td>
   <td style="padding:.5em .6em;">Recording strategy?</td>
   <td style="padding:.5em .6em;white-space:nowrap;"><strong>Single command list</strong></td>
-  <td style="padding:.5em .6em;opacity:.8;">Sequential walk: trivial to implement and debug. CPU cost is noise at ~25 passes. Swap to parallel deferred command lists when pass count exceeds ~60.</td>
-  <td style="padding:.5em .6em;opacity:.55;font-size:.92em;">Parallel command lists: one per pass group, recorded across threads. Scales to 100+ passes (UE5).</td>
+  <td class="ds-muted" style="padding:.5em .6em">Sequential walk: trivial to implement and debug. CPU cost is noise at ~25 passes. Swap to parallel deferred command lists when pass count exceeds ~60.</td>
+  <td class="ds-muted" style="padding:.5em .6em;font-size:.92em">Parallel command lists: one per pass group, recorded across threads. Scales to 100+ passes (UE5).</td>
 </tr>
 </tbody>
 </table>
@@ -441,33 +441,33 @@ Compiles and runs: the execute lambdas are stubs, but the scaffolding is real. E
 
 Four steps in strict order, each one's output feeding the next:
 
-<div data-keep-emoji="true" style="margin:.8em 0 1.2em;display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:0;align-items:stretch;border-radius:10px;overflow:hidden;border:1.5px solid rgba(var(--ds-indigo-rgb),.2);">
+<div class="article-panel" data-keep-emoji="true" style="margin:.8em 0 1.2em;display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:0;align-items:stretch;overflow:hidden;">
   <a href="#v2-versioning" style="padding:.7em .5em .5em;background:rgba(var(--ds-info-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-info-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-info-rgb),.05)'">
-    <div style="font-size:.65em;font-weight:800;opacity:.45;margin-bottom:.15em;">STEP 1</div>
+    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 1</div>
     <div style="font-size:1.2em;margin-bottom:.15em;">🔀</div>
     <div style="font-weight:800;font-size:.85em;color:var(--ds-info-light);">Versioning</div>
-    <div style="font-size:.72em;opacity:.6;margin-top:.15em;line-height:1.3;">reads/writes produce edges</div>
+    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">reads/writes produce edges</div>
   </a>
-  <div style="display:flex;align-items:center;font-size:1.1em;opacity:.35;padding:0 .1em;">→</div>
+  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
   <a href="#v2-toposort" style="padding:.7em .5em .5em;background:rgba(var(--ds-code-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-code-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-code-rgb),.05)'">
-    <div style="font-size:.65em;font-weight:800;opacity:.45;margin-bottom:.15em;">STEP 2</div>
+    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 2</div>
     <div style="font-size:1.2em;margin-bottom:.15em;">📦</div>
     <div style="font-weight:800;font-size:.85em;color:var(--ds-code-light);">Topo Sort</div>
-    <div style="font-size:.72em;opacity:.6;margin-top:.15em;line-height:1.3;">edges become execution order</div>
+    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">edges become execution order</div>
   </a>
-  <div style="display:flex;align-items:center;font-size:1.1em;opacity:.35;padding:0 .1em;">→</div>
+  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
   <a href="#v2-culling" style="padding:.7em .5em .5em;background:rgba(var(--ds-warn-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-warn-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-warn-rgb),.05)'">
-    <div style="font-size:.65em;font-weight:800;opacity:.45;margin-bottom:.15em;">STEP 3</div>
+    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 3</div>
     <div style="font-size:1.2em;margin-bottom:.15em;">✂</div>
     <div style="font-weight:800;font-size:.85em;color:var(--ds-warn);">Pass Culling</div>
-    <div style="font-size:.72em;opacity:.6;margin-top:.15em;line-height:1.3;">walk backward, kill dead passes</div>
+    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">walk backward, kill dead passes</div>
   </a>
-  <div style="display:flex;align-items:center;font-size:1.1em;opacity:.35;padding:0 .1em;">→</div>
+  <div class="ds-muted" style="display:flex;align-items:center;font-size:1.1em;padding:0 .1em">→</div>
   <a href="#v2-barriers" style="padding:.7em .5em .5em;background:rgba(var(--ds-danger-rgb),.05);text-decoration:none;text-align:center;transition:background .15s;" onmouseover="this.style.background='rgba(var(--ds-danger-rgb),.12)'" onmouseout="this.style.background='rgba(var(--ds-danger-rgb),.05)'">
-    <div style="font-size:.65em;font-weight:800;opacity:.45;margin-bottom:.15em;">STEP 4</div>
+    <div class="ds-muted" style="font-size:.65em;font-weight:800;margin-bottom:.15em">STEP 4</div>
     <div style="font-size:1.2em;margin-bottom:.15em;">🚧</div>
     <div style="font-weight:800;font-size:.85em;color:var(--ds-danger);">Barriers</div>
-    <div style="font-size:.72em;opacity:.6;margin-top:.15em;line-height:1.3;">emit GPU state transitions</div>
+    <div class="ds-muted" style="font-size:.72em;margin-top:.15em;line-height:1.3">emit GPU state transitions</div>
   </a>
 </div>
 
@@ -897,7 +897,7 @@ All four pieces (versioning, sorting, culling, barriers) compose into `Compile()
 
 ### Full v2 source
 
-<div style="margin:.6em 0;font-size:.84em;opacity:.65;line-height:1.5;">
+<div class="ds-muted" style="margin:.6em 0;font-size:.84em;line-height:1.5">
 ℹ The full source files below include <code>printf</code> diagnostics (topo-sort order, culling results, barrier transitions) that are omitted from the diffs above to keep the focus on structure. These diagnostics are invaluable for debugging. Read through them in the source.
 </div>
 
@@ -1269,21 +1269,21 @@ That wraps v3. Starting from v2's compile/execute split, we added lifetime analy
 Here's the full per-frame lifecycle, the same three-phase architecture from [Part I](/posts/frame-graph-theory/), now backed by real code:
 
 <div class="build-summary-grid" style="margin:1.2em 0;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;">
-  <div style="padding:.8em 1em;border-radius:10px;border-top:3px solid var(--ds-info);background:rgba(var(--ds-info-rgb),.04);">
+  <div class="article-panel" style="padding:.8em 1em;">
     <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-info-light);">① Declare</div>
-    <div style="font-size:.84em;line-height:1.6;opacity:.85;">
+    <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       Each <code>AddPass</code> runs its setup lambda:<br>
       • declare reads &amp; writes<br>
       • request virtual resources<br>
       • version tracking builds edges
     </div>
-    <div style="margin-top:.5em;padding:.3em .5em;border-radius:5px;background:rgba(var(--ds-info-rgb),.08);font-size:.76em;line-height:1.4;border:1px solid rgba(var(--ds-info-rgb),.12);">
+    <div style="margin-top:.5em;font-size:.76em;line-height:1.4;">
       <strong>Zero GPU work.</strong> Resources are descriptions: no memory allocated yet.
     </div>
   </div>
-  <div style="padding:.8em 1em;border-radius:10px;border-top:3px solid var(--ds-code);background:rgba(var(--ds-code-rgb),.04);">
+  <div class="article-panel" style="padding:.8em 1em;">
     <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-code-light);">② Compile</div>
-    <div style="font-size:.84em;line-height:1.6;opacity:.85;">
+    <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       All automatic, all linear-time:<br>
       • <strong>sort</strong>: topo order (Kahn's)<br>
       • <strong>cull</strong>: kill dead passes<br>
@@ -1291,19 +1291,19 @@ Here's the full per-frame lifecycle, the same three-phase architecture from [Par
       • <strong>alias</strong>: free-list reuse<br>
       • <strong>compute barriers</strong>: detect state transitions
     </div>
-    <div style="margin-top:.5em;padding:.3em .5em;border-radius:5px;background:rgba(var(--ds-code-rgb),.08);font-size:.76em;line-height:1.4;border:1px solid rgba(var(--ds-code-rgb),.12);">
+    <div style="margin-top:.5em;font-size:.76em;line-height:1.4;">
       Produces a <code>CompiledPlan</code>: execution order, memory mapping, <em>and</em> every barrier. No GPU work yet.
     </div>
   </div>
-  <div style="padding:.8em 1em;border-radius:10px;border-top:3px solid var(--ds-success);background:rgba(var(--ds-success-rgb),.04);">
+  <div class="article-panel" style="padding:.8em 1em;">
     <div style="font-weight:800;font-size:.88em;margin-bottom:.5em;color:var(--ds-success);">③ Execute</div>
-    <div style="font-size:.84em;line-height:1.6;opacity:.85;">
+    <div class="ds-muted" style="font-size:.84em;line-height:1.6">
       Pure playback, no analysis:<br>
       • <strong>submit precomputed barriers</strong><br>
       • call execute lambda<br>
       • resources already aliased &amp; bound
     </div>
-    <div style="margin-top:.5em;padding:.3em .5em;border-radius:5px;background:rgba(var(--ds-success-rgb),.08);font-size:.76em;line-height:1.4;border:1px solid rgba(var(--ds-success-rgb),.12);">
+    <div style="margin-top:.5em;font-size:.76em;line-height:1.4;">
       <strong>No decisions.</strong> Compile analyzed + decided. Execute just submits.
     </div>
   </div>

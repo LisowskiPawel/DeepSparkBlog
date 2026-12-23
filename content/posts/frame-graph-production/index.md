@@ -48,13 +48,13 @@ Each `AddPass` takes a parameter struct + execute lambda. The struct *is* the se
     <span style="color:var(--ds-danger)">write edge</span> ← &nbsp;→ DAG
   </div>
 </div>
-<div style="font-size:.78em;opacity:.6;margin-top:-.3em">Macro generates metadata → RDG extracts dependency edges. No separate setup lambda needed.</div>
+<div class="ds-muted" style="font-size:.78em;margin-top:-.3em">Macro generates metadata → RDG extracts dependency edges. No separate setup lambda needed.</div>
 
 **Pass flags** control queue and behavior: `ERDGPassFlags::Raster`, `::Compute`, `::AsyncCompute`, `::NeverCull`, `::Copy`. **Resources** are either transient (`CreateTexture`: graph-owned, eligible for aliasing) or imported (`RegisterExternalTexture`: externally owned, barriers tracked but no aliasing).
 
 <div style="display:flex;gap:1em;flex-wrap:wrap;margin:1em 0">
-  <div style="flex:1;min-width:260px;border:1px solid rgba(var(--ds-info-rgb),.25);border-radius:10px;overflow:hidden">
-    <div style="background:linear-gradient(135deg,rgba(var(--ds-info-rgb),.12),rgba(var(--ds-info-rgb),.05));padding:.6em 1em;font-weight:700;font-size:.9em;color:var(--ds-info-light);border-bottom:1px solid rgba(var(--ds-info-rgb),.15)">Pass Flags</div>
+  <div class="article-panel" style="flex:1;min-width:260px;overflow:hidden">
+    <div style="padding:.6em 1em;font-weight:700;font-size:.9em;color:var(--ds-info-light);border-bottom:1px solid var(--site-rule)">Pass Flags</div>
     <div style="padding:.6em 1em;font-size:.85em;line-height:1.8">
       <code>ERDGPassFlags::Raster</code>: Graphics queue, render targets<br>
       <code>ERDGPassFlags::Compute</code>: Graphics queue, compute dispatch<br>
@@ -64,8 +64,8 @@ Each `AddPass` takes a parameter struct + execute lambda. The struct *is* the se
       <code>ERDGPassFlags::SkipRenderPass</code>: Raster pass that manages its own render pass
     </div>
   </div>
-  <div style="flex:1;min-width:260px;border:1px solid rgba(var(--ds-code-rgb),.25);border-radius:10px;overflow:hidden">
-    <div style="background:linear-gradient(135deg,rgba(var(--ds-code-rgb),.12),rgba(var(--ds-code-rgb),.05));padding:.6em 1em;font-weight:700;font-size:.9em;color:var(--ds-code-light);border-bottom:1px solid rgba(var(--ds-code-rgb),.15)">Resource Types</div>
+  <div class="article-panel" style="flex:1;min-width:260px;overflow:hidden">
+    <div style="padding:.6em 1em;font-weight:700;font-size:.9em;color:var(--ds-code-light);border-bottom:1px solid var(--site-rule)">Resource Types</div>
     <div style="padding:.6em 1em;font-size:.85em;line-height:1.8">
       <code>FRDGTexture</code> / <code>FRDGTextureRef</code>: Render targets, SRVs, UAVs<br>
       <code>FRDGBuffer</code> / <code>FRDGBufferRef</code>: Structured, vertex/index, indirect args<br>
@@ -98,7 +98,7 @@ Frostbite's GDC 2017 talk described a similar split: a setup lambda declares rea
 This is where production engines diverge most from our MVP. The compile phase runs entirely on the CPU, between declaration and execution. Our MVP does five things here: topo-sort, cull, scan lifetimes, alias, and compute barriers. Production engines do the same five, plus async compute scheduling, split barrier placement, and barrier batching.
 
 <div class="diagram-phases">
-  <div class="dph-col" style="border-color:var(--ds-code-light);flex:1;">
+  <div class="dph-col" style="flex:1;">
     <div class="dph-title" style="color:var(--ds-code-light)">MVP compile</div>
     <div class="dph-body" style="font-size:.84em;">
       ├ topo-sort<br>
@@ -109,15 +109,15 @@ This is where production engines diverge most from our MVP. The compile phase ru
     </div>
   </div>
   <div style="display:flex;align-items:center;font-size:1.4em;color:var(--ds-code-light);font-weight:700">→</div>
-  <div class="dph-col" style="border-color:var(--ds-indigo);flex:1.4;">
+  <div class="dph-col" style="flex:1.4;">
     <div class="dph-title" style="color:var(--ds-indigo)">Production compile</div>
     <div class="dph-body" style="font-size:.84em;">
       ├ topo-sort<br>
       ├ cull dead passes<br>
       ├ scan lifetimes<br>
-      ├ alias memory <span style="opacity:.5">+ cross-frame pooling</span><br>
+      ├ alias memory <span class="ds-muted">+ cross-frame pooling</span><br>
       ├ <strong>schedule async compute</strong><br>
-      ├ compute barriers <span style="opacity:.5">+ split begin/end</span><br>
+      ├ compute barriers <span class="ds-muted">+ split begin/end</span><br>
       └ <strong>batch barriers</strong>
     </div>
   </div>
@@ -204,7 +204,7 @@ This boundary is shrinking every release as Epic migrates more passes to RDG, bu
 
 ### Debug & visualization
 
-<div style="display:flex;align-items:flex-start;gap:.8em;border:1px solid rgba(var(--ds-success-rgb),.2);border-radius:10px;padding:1em 1.2em;margin:1em 0;background:linear-gradient(135deg,rgba(var(--ds-success-rgb),.05),transparent)">
+<div class="article-panel" style="display:flex;align-items:flex-start;gap:.8em;padding:1em 1.2em;margin:1em 0">
   <span style="font-size:1.4em;line-height:1">🔍</span>
   <div style="font-size:.9em;line-height:1.55"><strong>RDG Insights.</strong> Enable via the Unreal editor to visualize the full pass graph, resource lifetimes, and barrier placement. Use <code>r.RDG.Debug</code> CVars for validation: <code>r.RDG.Debug.FlushGPU</code> serializes execution for debugging, <code>r.RDG.Debug.ExtendResourceLifetimes</code> disables aliasing to isolate corruption bugs. The frame is data. Export it, diff it, analyze offline.</div>
 </div>

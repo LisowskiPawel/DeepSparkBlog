@@ -12,7 +12,7 @@
         <span class="topo-state-value" id="topo-output"><em>—</em></span>
       </div>
     </div>
-    <div class="topo-explain" id="topo-explain"></div>
+    <div class="widget-note" id="topo-explain"></div>
     <div class="widget-toolbar">
       <div class="widget-toolbar-left">
         <button class="widget-pill topo-ex-btn topo-ex-active" data-ex="0" onclick="topoSetExample(0)">Deferred Shading</button>
@@ -32,10 +32,8 @@
 .topo-state-section{display:flex;align-items:baseline;gap:.4em}
 .topo-state-label{font-weight:700;color:var(--site-muted);text-transform:uppercase;font-size:.8em;letter-spacing:.05em}
 .topo-state-value{font-weight:600}
-.topo-explain{font-size:.82em;line-height:1.5;margin:.5em 0;padding:.4em .7em;border-radius:.375rem;background:var(--color-neutral-100,#f5f5f5);min-height:1.5em;opacity:.75}
-:is(.dark,.scheme-congo) .topo-explain{background:var(--color-neutral-900)}
 #topo-svg{width:100%;display:block;margin:0 auto}
-#topo-svg .node rect{rx:8;ry:8;stroke-width:1.5}
+#topo-svg .node rect{rx:5;ry:5;stroke-width:1}
 #topo-svg .node text{font:600 12px ui-monospace,SFMono-Regular,monospace;fill:#fff;pointer-events:none;text-anchor:middle;dominant-baseline:central}
 #topo-svg .deg-text{font:700 11px ui-monospace,monospace;pointer-events:none;text-anchor:middle;dominant-baseline:central}
 #topo-svg .edge path:not(.flow){fill:none;stroke-width:2}

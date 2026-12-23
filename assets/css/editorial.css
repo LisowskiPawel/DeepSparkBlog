@@ -429,8 +429,8 @@ html.dark { color-scheme: dark; }
 .source-example {
   margin-block: .9rem;
   background: var(--site-surface);
-  border: 1px solid var(--site-rule);
   border-radius: var(--site-radius);
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
 
@@ -439,6 +439,15 @@ html.dark { color-scheme: dark; }
   cursor: pointer;
   font: .9rem/1.5 ui-monospace, Consolas, monospace;
   color: var(--site-ink);
+}
+
+.source-view > summary:is(:hover, :focus-visible) {
+  background: var(--site-surface-active);
+}
+
+.source-view > summary:focus-visible,
+.code-diff-collapsible > summary:focus-visible {
+  outline-offset: -3px;
 }
 
 .source-view > .highlight {

@@ -11,11 +11,11 @@
   </div>
   <div class="widget-body">
     <div class="async-svg-wrap" tabindex="0" role="region" aria-label="Queue schedule">
-      <svg id="async-svg" viewBox="0 0 700 290" style="width:100%;border-radius:.375rem;border:1px solid var(--color-neutral-200,#e5e5e5)"></svg>
+      <svg id="async-svg" viewBox="0 0 700 290" style="width:100%;border-radius:var(--site-radius)"></svg>
     </div>
     <div class="async-legend" id="async-legend"></div>
     <div class="async-stats" id="async-stats"></div>
-    <div class="async-explain" id="async-explain"></div>
+    <div class="widget-note" id="async-explain"></div>
     <div class="widget-btn-row">
       <button class="widget-btn" onclick="asyncReset()">Reset</button>
     </div>
@@ -23,7 +23,6 @@
 </div>
 
 <style>
-:is(.dark,.scheme-congo) #async-svg{border-color:var(--color-neutral-700)}
 .async-stats{font-family:ui-monospace,monospace;font-size:.82em;margin-top:.5em;display:flex;gap:1em;flex-wrap:wrap}
 .async-stat{padding:.3em .6em;border-radius:.25em;font-weight:600}
 .async-stat.good{background:color-mix(in oklab,var(--site-bg),var(--ds-success) 14%);color:var(--ds-success)}
@@ -31,7 +30,6 @@
 .async-legend{display:flex;gap:1em;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.75em;margin-top:.5em}
 .async-legend-item{display:flex;align-items:center;gap:.3em}
 .async-legend-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}
-.async-explain{font-size:.82em;line-height:1.6;margin-top:.5em;padding:.5em .7em;border-radius:var(--site-radius);background:var(--site-bg)}
 .async-example-bar{display:flex;gap:.5em;flex-wrap:wrap;margin-bottom:.5em}
 .async-ex-btn:hover{border-color:var(--ds-info);color:var(--ds-info-light)}
 
@@ -39,7 +37,7 @@
 .async-svg-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (max-width: 600px) {
   #async-svg{min-width:580px}
-  .async-explain{font-size:.76em}
+  #async-explain{font-size:.76em}
   .async-stats{font-size:.75em;gap:.5em}
   .async-legend{font-size:.68em;gap:.5em}
 }
